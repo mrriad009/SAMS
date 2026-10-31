@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { AccountSetupDialog } from '@/components/shared/AccountSetupDialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface ProtectedRouteProps {
@@ -33,5 +34,10 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
     return <Navigate to={home} replace />;
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <AccountSetupDialog />
+    </>
+  );
 }

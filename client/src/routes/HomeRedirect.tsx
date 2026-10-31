@@ -3,10 +3,14 @@ import { useAppConfig } from '@/hooks/useAppMode';
 import { useAuth } from '@/hooks/useAuth';
 import { getStaffHomePath } from '@/lib/staff-routes';
 import { Skeleton } from '@/components/ui/skeleton';
+import LandingPage from '@/pages/public/LandingPage';
 
 export function HomeRedirect() {
   const { data: config, isLoading } = useAppConfig();
   const { isAuthenticated, user, hasHydrated } = useAuth();
+
+  // signed-out visitors get the landing page straight away, without waiting on the config request
+  if (hasHydrated && !isAuthenticated) return <LandingPage />;
 
   if (!hasHydrated || isLoading || !config) {
     return (
@@ -14,10 +18,6 @@ export function HomeRedirect() {
         <Skeleton className="h-10 w-48" />
       </div>
     );
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/lookup" replace />;
   }
 
   if (!user) return <Navigate to="/login" replace />;

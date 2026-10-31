@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { publicApi } from '@/services/endpoints';
-import type { AppMode } from '@/config/academic';
+import { applyAcademicConfig, type AppMode } from '@/config/academic';
 
 export function useAppConfig() {
   return useQuery({
     queryKey: ['app-config'],
-    queryFn: async () => (await publicApi.getConfig()).data.data,
+    queryFn: async () => {
+      const config = (await publicApi.getConfig()).data.data;
+      if (config) applyAcademicConfig(config);
+      return config;
+    },
     staleTime: 60_000,
   });
 }

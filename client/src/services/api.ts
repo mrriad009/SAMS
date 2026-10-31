@@ -36,6 +36,11 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
+    const body = error.response?.data as { meta?: { code?: string } } | undefined;
+    if (error.response?.status === 403 && body?.meta?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      useAuthStore.getState().patchUser({ mustChangePassword: true });
+    }
+
     if (error.response?.status === 429) {
       return Promise.reject(error);
     }

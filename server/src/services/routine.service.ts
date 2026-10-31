@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../config/db.js';
 import { classRoutine, courses, teachers, users } from '../models/schema.js';
 import { AppError } from '../utils/response.js';
+import { getStaffScope } from './teacher.service.js';
 
 export async function listRoutine(filters?: {
   department?: string;
@@ -43,6 +44,36 @@ export async function listRoutine(filters?: {
     rows = rows.filter((r) => !r.section || r.section === filters.section);
   }
   return rows;
+}
+
+export async function getRoutineSlot(id: string) {
+  const [slot] = await db.select().from(classRoutine).where(eq(classRoutine.id, id)).limit(1);
+  if (!slot) throw new AppError('Routine slot not found', 404);
+  return slot;
+}
+
+/**
+ * Admins may change any slot. A class representative may only change slots of their own section,
+ * for courses of their department and term. Anyone else (a plain teacher) may not change the routine.
+ */
+export async function assertCanEditSlot(
+  user: { userId: string; role: string },
+  slot: { courseId?: string | null; section?: string | null }
+) {
+  if (user.role === 'admin') return;
+  const scope = await getStaffScope(user.userId);
+  if (scope.staffType !== 'cr' || !scope.section) {
+    throw new AppError('Only admins and class representatives can edit the routine', 403);
+  }
+  if (slot.section !== scope.section) {
+    throw new AppError(`You can only edit the routine of Section ${scope.section}`, 403);
+  }
+  const [course] = slot.courseId
+    ? await db.select().from(courses).where(eq(courses.id, slot.courseId)).limit(1)
+    : [];
+  if (!course || course.department !== scope.department || (scope.semester != null && course.semester !== scope.semester)) {
+    throw new AppError('That course does not belong to your section', 403);
+  }
 }
 
 export async function createRoutineSlot(data: {

@@ -100,7 +100,7 @@ export default function ReportsPage() {
     <div className="min-w-0 space-y-6">
       <div className="page-header">
         <div>
-          <h2 className="font-display text-xl font-bold sm:text-2xl">Reports & Analytics</h2>
+          <h2 className="font-display text-3xl font-semibold tracking-tight">Reports & Analytics</h2>
           <p className="text-sm text-muted-foreground sm:text-base">
             {readOnly
               ? 'Section attendance performance — open Students to view any profile'
@@ -209,6 +209,13 @@ export default function ReportsPage() {
             </Card>
           </div>
 
+          {report.summary.totalRecords === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center text-sm text-muted-foreground">
+                No attendance has been recorded for these filters yet.
+              </CardContent>
+            </Card>
+          ) : (
           <div className="grid min-w-0 gap-6 lg:grid-cols-2">
             <Card className="min-w-0">
               <CardHeader>
@@ -222,7 +229,7 @@ export default function ReportsPage() {
                       <XAxis dataKey="courseCode" fontSize={11} tick={{ fill: 'currentColor' }} />
                       <YAxis domain={[0, 100]} fontSize={11} tick={{ fill: 'currentColor' }} width={32} />
                       <Tooltip />
-                      <Bar dataKey="percentage" fill="#3B82F6" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="percentage" fill="#2F6BFF" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -245,13 +252,14 @@ export default function ReportsPage() {
                       <XAxis dataKey="date" fontSize={11} tick={{ fill: 'currentColor' }} />
                       <YAxis domain={[0, 100]} fontSize={11} tick={{ fill: 'currentColor' }} width={32} />
                       <Tooltip />
-                      <Line type="monotone" dataKey="pct" stroke="#6366F1" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="pct" stroke="#8D7BFF" strokeWidth={2} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>
           </div>
+          )}
 
           <Card>
             <CardHeader>

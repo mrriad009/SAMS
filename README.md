@@ -1,908 +1,245 @@
-# Student Attendance Management System
+<div align="center">
 
-A full-stack university attendance management platform for **Computer Science & Engineering (CSE)** departments. It supports daily attendance marking, course enrollment, class routines, announcements, reports, and public student lookup — with role-based access for administrators, class representatives (CRs), and students.
+# SAMS — Student Attendance Management System
 
----
+**Attendance, leave, routines and alerts for universities, colleges and schools.**
+One web app, one API, and a mobile app on the way.
 
-## Table of Contents
+![React](https://img.shields.io/badge/React_19-20232a?logo=react&logoColor=61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
+![Express](https://img.shields.io/badge/Express_5-000000?logo=express&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?logo=postgresql&logoColor=white)
+![Drizzle](https://img.shields.io/badge/Drizzle_ORM-c5f74f?logo=drizzle&logoColor=black)
+![Expo](https://img.shields.io/badge/Expo-000020?logo=expo&logoColor=white)
 
-1. [Overview](#overview)
-2. [Architecture](#architecture)
-3. [Tech Stack](#tech-stack)
-4. [Project Structure](#project-structure)
-5. [User Roles & Permissions](#user-roles--permissions)
-6. [Application Modes](#application-modes)
-7. [Features by Role](#features-by-role)
-8. [Core Workflows](#core-workflows)
-9. [Database Schema](#database-schema)
-10. [API Reference](#api-reference)
-11. [Authentication & Security](#authentication--security)
-12. [Environment Variables](#environment-variables)
-13. [Setup & Development](#setup--development)
-14. [Database & Seeding](#database--seeding)
-15. [Scripts Reference](#scripts-reference)
-16. [Deployment](#deployment)
+[Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [API](#api-overview) · [Deployment](#deployment) · [Testing](#testing)
+
+</div>
 
 ---
 
-## Overview
+## Why SAMS
 
-| Property | Value |
-|----------|-------|
-| **Purpose** | Track and report student class attendance for a university CSE department |
-| **Department** | Computer Science & Engineering |
-| **Sections** | A, B, C, D, E, F |
-| **Semesters** | 1–8 (configurable up to 12) |
-| **Attendance threshold** | 75% (configurable in system settings) |
-| **Default app mode** | `general` (attendance-first UI) |
+Paper registers and spreadsheets break down once a department has several sections and a few hundred students. SAMS gives each person the view they need:
 
-The system is tailored for **NUBTK** (Northern University Bangladesh) CSE data — routines, faculty, section representatives, and course catalogs can be imported via the seed script from parsed markdown sources.
+- **Class representatives and teachers** mark a class in seconds, on a phone or a laptop.
+- **Students** see their attendance, routine and announcements, send leave requests and check in by QR code.
+- **Admins** import a whole class from a spreadsheet or a photo, set the rules, read reports and see who changed what.
 
----
+The academic structure is configurable, so the same install fits a university (8 semesters), a college (2 years) or a school (one class per year). Nothing is hard-wired to one institution.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/landing.png" alt="Landing page" width="900">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/signin.png" alt="Sign in"><br><sub><b>Sign in</b> with a student ID or email, with first-login setup built in.</sub></td>
+    <td width="50%"><img src="docs/screenshots/admin-import.png" alt="Import students"><br><sub><b>Import</b> a class from Excel, CSV or a photo of a list.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin-reports.png" alt="Reports and analytics"><br><sub><b>Reports</b> with filters, charts, and PDF and Excel export.</sub></td>
+    <td width="50%"><img src="docs/screenshots/admin-settings.png" alt="Academic structure settings"><br><sub><b>Settings</b> that fit a university, a college or a school.</sub></td>
+  </tr>
+</table>
+
+## Features
+
+| Area | What it does |
+|------|--------------|
+| **Attendance** | Mark a whole section in one screen, edit a record later, or let students check in by scanning a session QR code. Works offline and syncs when the connection returns. |
+| **Counting rule** | *Attended* = present + late. Excused classes are left out of the total, so approved leave never hurts a student. |
+| **Alerts** | In-app, push, email and SMS, each switchable per person. Triggers: three absences in a row, low attendance, new announcements for your section, leave decisions, class reminders 30 minutes before, and a weekly summary on Sundays. |
+| **Leave** | Students request leave for chosen courses. Staff approve or reject, and approved days become excused automatically. |
+| **Import** | Add classes, sections and students from Excel, CSV or a **photo of a list** (OCR) with a preview you can correct before saving. |
+| **Routine** | Weekly class routine. Admins edit everything; a CR edits only their own section. |
+| **Reports** | PDF and Excel exports with summary figures, per-student and per-course sheets, and below-threshold rows highlighted. |
+| **Accounts** | First sign-in with ID and ID, then a forced password change and a verified email (6-digit code). Resets go only to a verified address. |
+| **Activity log** | Admins see every change with who, what and when. Entries older than 180 days are removed daily. |
+| **Public lookup** | Anyone with a student ID can look up that student's attendance, no sign-in needed. |
+| **Themes** | One design system with light and dark mode and a smooth theme transition. |
+
+### Roles
+
+| Role | Can do |
+|------|--------|
+| **Admin** | Everything: students, courses, imports, settings, reports, leave, announcements, routine, activity log, password resets. |
+| **Teacher** | Mark attendance, see students and reports, review leave and post announcements for their own scope. |
+| **CR** (class representative) | A teacher account tied to one section. Marks that section and edits its routine; sees only its students. A CR follows their cohort's batch, so the semester moves up with the students. |
+| **Student** | Own attendance, courses, routine, announcements, leave, QR check-in, notifications and profile. |
+
+## Configuration
+
+Create a single `.env` at the repository root (it is git-ignored). Only the first three are required in production.
+
+| Variable | Purpose |
+|----------|---------|
+| `DATABASE_URL` | Postgres connection string (Neon). |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Random strings, 32+ characters in production (`openssl rand -base64 48`). |
+| `CLIENT_URL`, `SERVER_URL` | Public URLs, used for CORS and links inside emails. |
+| `PORT` | API port. Default `5005`; production uses `3003`. |
+| `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY` | Token lifetimes. Defaults `15m` and `7d`. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Email codes, password resets and alerts. The sender must be on a domain verified in Resend; the shared `onboarding@resend.dev` address only delivers to your own account. |
+| `CLOUDINARY_CLOUD_NAME`, `_API_KEY`, `_API_SECRET` | Profile photos. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push keys. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | Optional SMS alerts. |
+| `ALLOW_ADMIN_REGISTER`, `ALLOW_STUDENT_REGISTER` | Open sign-up switches. Keep `false` in production. |
+| `LOCAL_DB` | **Development only.** Folder for the embedded database. Ignored in production. |
+| `VITE_API_URL` | Client only. API base URL; leave unset when nginx serves `/api` on the same origin. |
+
+> Real `.env` files are never committed. `.env.*` is ignored; only the `*.example` files are tracked.
 
 ## Architecture
 
 ```mermaid
-flowchart TB
-    subgraph Client["Client (React + Vite)"]
-        UI[Pages & Layouts]
-        RQ[TanStack Query]
-        ZS[Zustand Auth Store]
-        UI --> RQ
-        UI --> ZS
+flowchart LR
+    subgraph Clients
+        W["Web app<br/>React + Vite + PWA"]
+        M["Mobile app<br/>Expo (React Native)"]
     end
 
-    subgraph Server["Server (Express + TypeScript)"]
-        Routes[API Routes]
-        MW[Middleware<br/>Auth · Roles · Validation · Rate Limit]
-        SVC[Services Layer]
-        Routes --> MW --> SVC
+    subgraph API["API · Express 5 + TypeScript"]
+        R["Routes /api/v1"] --> MW["Auth · Roles · Audit · Rate limit"] --> S["Services"]
+        J["Scheduler<br/>reminders · weekly summary · term rollover"]
     end
 
-    subgraph Data["Data Layer"]
-        DB[(NeonDB / PostgreSQL)]
-        FS[Local Uploads]
-        CL[Cloudinary - optional]
-        RS[Resend Email - optional]
-    end
+    DB[("PostgreSQL<br/>Neon · Drizzle ORM")]
+    X["Resend · Web push · Twilio · Cloudinary"]
 
-    RQ -->|REST + JWT Bearer| Routes
-    SVC --> DB
-    SVC --> FS
-    SVC --> CL
-    SVC --> RS
+    W --> R
+    M --> R
+    S --> DB
+    J --> S
+    S --> X
 ```
 
-### Request lifecycle
+- **Versioned API.** `/api/v1` is the stable path for the mobile app; `/api` serves the web app.
+- **Sessions.** Short-lived access token plus a refresh token. The web app keeps the refresh token in an httpOnly cookie; the mobile app (`X-Client: mobile`) receives it in the response body for secure storage.
+- **Configurable terms.** A setting chooses the term name, how many terms there are, how long each lasts and when new batches start. Each student's semester is derived from their batch year and capped at the last term.
+- **Alerts.** One dispatcher fans a message out to in-app, push, email and SMS according to each user's preferences. Email goes only to a verified address.
+- **Audit trail.** One middleware records every successful change by a signed-in user, so new routes are covered automatically.
+
+### First sign-in flow
 
 ```mermaid
 sequenceDiagram
-    participant B as Browser
-    participant C as Client App
-    participant A as API Server
-    participant D as Database
-
-    B->>C: User action (login, mark attendance)
-    C->>A: HTTP request + Bearer access token
-    A->>A: authenticate → requireRole → validate
-    A->>D: Drizzle ORM query
-    D-->>A: Result
-    A-->>C: JSON response
-    C-->>B: UI update
+    participant S as Student
+    participant A as API
+    S->>A: Sign in with ID and ID
+    A-->>S: Token flagged "must change password"
+    S->>A: Any other request
+    A-->>S: 403 PASSWORD_CHANGE_REQUIRED
+    S->>A: Change password
+    A-->>S: Fresh token
+    S->>A: Add email
+    A-->>S: 6-digit code (by email)
+    S->>A: Enter code
+    A-->>S: Email verified, alerts and resets now reach this inbox
 ```
 
-### Frontend route map
+### Project layout
 
-```mermaid
-flowchart LR
-    Root["/"] --> HomeRedirect
-
-    subgraph Public
-        Lookup["/lookup"]
-        Profile["/lookup/:studentId"]
-    end
-
-    subgraph Auth
-        Login["/login"]
-        Register["/register"]
-        Forgot["/forgot-password"]
-        Reset["/reset-password"]
-    end
-
-    subgraph StaffGeneral["General Mode"]
-        Attend["/attend"]
-    end
-
-    subgraph Admin["Admin Panel"]
-        AD["/admin/*"]
-    end
-
-    subgraph Teacher["Teacher / CR Panel"]
-        TD["/teacher/*"]
-    end
-
-    subgraph Student["Student Portal"]
-        SD["/student/*"]
-    end
-
-    HomeRedirect --> Public
-    HomeRedirect --> StaffGeneral
-    HomeRedirect --> Admin
-    HomeRedirect --> Teacher
-    HomeRedirect --> Student
+```text
+.
+├── client/        Web app: React 19, Vite, Tailwind, TanStack Query, Zustand, framer-motion
+│   └── src/       pages · layouts · components · hooks · services · store · config
+├── server/        API: Express 5, Drizzle ORM, Zod
+│   ├── src/       routes · controllers · services · middleware · models · utils · scripts
+│   └── test/      unit tests and API checks
+├── mobile/        Expo app (sign-in and student summary so far)
+├── deploy/        nginx configs, deploy and preflight scripts
+├── ecosystem.config.cjs   PM2 process file
+└── update.sh      one-step production update
 ```
 
----
-
-## Tech Stack
-
-### Frontend (`client/`)
-
-| Layer | Technology |
-|-------|------------|
-| Framework | React 19, TypeScript |
-| Build | Vite 8 |
-| Styling | Tailwind CSS 3, shadcn/ui |
-| State | Zustand (auth), TanStack Query (server state) |
-| Forms | React Hook Form + Zod |
-| Routing | React Router 7 |
-| Charts | Recharts |
-| Animation | Framer Motion |
-| Rich text | TipTap (announcements) |
-| Notifications | Sonner |
-
-### Backend (`server/`)
-
-| Layer | Technology |
-|-------|------------|
-| Runtime | Node.js, Express 5 |
-| Language | TypeScript |
-| ORM | Drizzle ORM |
-| Database | NeonDB (serverless PostgreSQL) |
-| Auth | JWT (access) + HTTP-only refresh cookie |
-| Password hashing | bcryptjs |
-| File uploads | Multer (local) / Cloudinary (optional) |
-| Email | Resend (password reset) |
-| Security | Helmet, CORS, express-rate-limit |
-
----
-
-## Project Structure
-
-```
-Attendence Management/
-├── client/                          # React frontend
-│   ├── src/
-│   │   ├── components/              # Shared UI components
-│   │   ├── config/                  # Academic constants, nav config
-│   │   ├── hooks/                   # useAuth, useAppMode, useStaffPermissions
-│   │   ├── layouts/                 # Auth, Admin, Teacher, Student, Public, General
-│   │   ├── pages/
-│   │   │   ├── admin/               # Staff admin pages (shared with teacher)
-│   │   │   ├── auth/                # Login, register, password reset
-│   │   │   ├── general/             # General-mode attendance page
-│   │   │   ├── public/              # Public lookup & profiles
-│   │   │   └── student/             # Student portal pages
-│   │   ├── routes/                  # ProtectedRoute, redirects
-│   │   ├── services/                # API client & endpoints
-│   │   └── types/                   # TypeScript interfaces
-│   └── package.json
-│
-├── server/                          # Express backend
-│   ├── src/
-│   │   ├── config/                  # env, db, constants
-│   │   ├── controllers/             # Route handlers
-│   │   ├── data/nubtk/              # NUBTK seed data & parsers
-│   │   ├── middleware/              # auth, roles, validation, errors
-│   │   ├── models/                  # Drizzle schema
-│   │   ├── routes/                  # API route definitions
-│   │   ├── scripts/                 # Database seed scripts
-│   │   ├── services/                # Business logic
-│   │   └── utils/                   # JWT, dates, uploads, responses
-│   └── package.json
-│
-├── .env.example                     # Environment variable template
-└── PROJECT.md                       # This file
-```
-
----
-
-## User Roles & Permissions
-
-```mermaid
-flowchart TD
-    Admin[Admin]
-    Teacher[Teacher / CR]
-    Student[Student]
-    Public[Public - unauthenticated]
-
-    Admin -->|Full access| AllData[All departments, semesters, sections]
-    Admin -->|Any date| AttendancePast[Mark attendance on any date]
-    Admin -->|CRUD| Students[Create / update / delete students]
-    Admin -->|CRUD| Courses[Courses, sessions, routine, settings]
-
-    Teacher -->|Scoped| Scope[Own department + semester + section]
-    Teacher -->|Today only| AttendanceToday[Mark attendance for today only]
-    Teacher -->|Read/Write| ScopedStudents[View & mark scoped students]
-    Teacher -->|No delete| NoStudentDelete[Cannot delete students]
-
-    Student -->|Own data| Self[Profile, courses, attendance, routine]
-    Student -->|Enroll/Drop| Courses2[Available & retake courses]
-
-    Public -->|Read only| Lookup[Student lookup by roll number]
-```
-
-### Role matrix
-
-| Capability | Admin | Teacher / CR | Student | Public |
-|------------|:-----:|:------------:|:-------:|:------:|
-| Dashboard & analytics | ✅ | ✅ (scoped) | ✅ | — |
-| Mark attendance | ✅ (any date) | ✅ (today only) | — | — |
-| View students | ✅ (all) | ✅ (scoped) | — | — |
-| Create/edit/delete students | ✅ | ❌ | — | — |
-| Manage courses & sessions | ✅ | ✅ (scoped courses) | — | — |
-| Manage routine | ✅ | ✅ (view via panel) | View own | — |
-| Announcements | ✅ | ✅ | View targeted | — |
-| Reports | ✅ | ✅ (scoped) | — | — |
-| System settings | ✅ | ❌ | — | — |
-| Profile & avatar | ✅ | ✅ | ✅ | — |
-| Course enrollment | — | — | ✅ | — |
-| Public student lookup | — | — | — | ✅ |
-
-### CR (Class Representative) scope
-
-CR accounts are stored as `teacher` role users with `staffType: 'cr'`. Each CR is bound to:
-
-- **Department:** Computer Science & Engineering
-- **Semester:** e.g. 8
-- **Section:** e.g. E
-
-They share the teacher UI and API permissions but cannot access other semesters or sections. The seed script creates one CR account per semester × section combination (48 total for semesters 1–8 × sections A–F).
-
----
-
-## Application Modes
-
-The system supports two runtime modes controlled by the `app_mode` system setting:
-
-```mermaid
-flowchart LR
-    Config["system_settings.app_mode"]
-    Config -->|general| General
-    Config -->|advanced| Advanced
-
-    General --> G1["Home → /attend"]
-    General --> G2["Nav: Students, Reports, Announcements"]
-    General --> G3["Settings: Admin only"]
-
-    Advanced --> A1["Home → /admin or /teacher dashboard"]
-    Advanced --> A2["Full nav: Dashboard, Students, Courses, Attendance, Reports, Announcements, Routine, Settings"]
-```
-
-| Mode | Staff home route | Visible navigation |
-|------|------------------|-------------------|
-| **general** | `/attend` | Students, Reports, Announcements (+ Settings for admin) |
-| **advanced** | `/admin/dashboard` or `/teacher/dashboard` | Full staff navigation |
-
-Students always land on `/student/dashboard` regardless of mode.
-
-Unauthenticated visitors are redirected to `/lookup` (public student search).
-
----
-
-## Features by Role
-
-### Admin
-
-- **Dashboard** — Overview stats, attendance trends, today's sessions, low-attendance alerts
-- **Students** — Search, filter, create, edit, delete; view detailed profiles with attendance history
-- **Courses** — Manage course catalog, assign teachers, enroll students
-- **Attendance** — Session-based attendance sheets; mark present, absent, late, or excused
-- **Reports** — Filterable attendance reports, course-wise stats, trend charts, defaulter lists
-- **Announcements** — Create pinned announcements targeted to all, department, or section
-- **Routine** — Weekly class schedule management with import support
-- **Settings** — Attendance threshold, academic year, current semester, app mode
-
-### Teacher / CR
-
-- Same staff panel as admin (under `/teacher/*`) with **scope restrictions**
-- Semester and section filters are locked to their profile
-- Attendance can only be submitted for **today's date**
-- Cannot create, update, or delete students
-- Cannot change system settings (except admin in general mode)
-
-### Student
-
-- **Dashboard** — Attendance summary, upcoming classes, announcements
-- **Attendance** — Per-course attendance history and percentage
-- **Courses** — View enrolled courses; enroll in available or retake courses
-- **Routine** — Personal weekly class schedule
-- **Announcements** — Filtered by targeting rules
-- **Profile** — Update contact info, upload avatar
-- **Notifications** — Low attendance alerts, announcements, reminders
-
-### Public (no login)
-
-- **Lookup** (`/lookup`) — Search students by roll number
-- **Public profile** (`/lookup/:studentId`) — View attendance summary and course stats
-
----
-
-## Core Workflows
-
-### 1. Authentication flow
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant C as Client
-    participant A as /api/auth
-    participant D as Database
-
-    U->>C: Submit email + password
-    C->>A: POST /auth/login
-    A->>D: Verify credentials (bcrypt)
-    D-->>A: User record
-    A-->>C: accessToken (body) + refreshToken (httpOnly cookie)
-    C->>C: Store accessToken in memory/localStorage
-    C->>A: GET /auth/me (Bearer token)
-    A-->>C: User profile + role
-
-    Note over C,A: On token expiry
-    C->>A: POST /auth/refresh-token (cookie)
-    A-->>C: New accessToken
-```
-
-**Supported auth operations:**
-
-- Login / logout
-- Token refresh (HTTP-only cookie on `/api/auth` path)
-- Student self-registration (when `ALLOW_STUDENT_REGISTER=true`)
-- Admin/teacher registration (when `ALLOW_ADMIN_REGISTER=true`)
-- Forgot password → email via Resend → reset with token
-- Change password (authenticated)
-
-**Login normalization** (server-side): numeric-only input is treated as a student ID and expanded to `{id}@gmail.com`. CR shortcuts like `cr8e` resolve to the scoped CR email format.
-
----
-
-### 2. Attendance marking workflow
-
-```mermaid
-flowchart TD
-    Start[Staff opens attendance page] --> SelectFilters[Select semester, section, course, date]
-    SelectFilters --> CheckDate{Teacher/CR role?}
-    CheckDate -->|Yes| TodayOnly{Date = today?}
-    CheckDate -->|No - Admin| LoadSession
-    TodayOnly -->|No| ReadOnly[Read-only view of past/future records]
-    TodayOnly -->|Yes| LoadSession[Load or create class session]
-    LoadSession --> LoadSheet[Load enrolled students + existing records]
-    LoadSheet --> Mark[Mark each student: present / absent / late / excused]
-    Mark --> Submit[POST session attendance]
-    Submit --> Save[(Upsert attendance records)]
-    Save --> Notify[Optional: low-attendance notifications]
-```
-
-**Attendance statuses:** `present`, `absent`, `late`, `excused`
-
-**Rules:**
-
-- One attendance record per student per session (unique constraint)
-- Teachers/CRs: session date must equal today
-- Admins: can manage any date
-- Students must be enrolled in the course to appear on the sheet
-- Teachers/CRs can only mark students within their scope
-
-**General mode UI** (`/attend`):
-
-- Calendar strip for date navigation (14 days past, 7 days future)
-- Quick present/absent toggles per student
-- Locked semester/section for CR accounts
-
----
-
-### 3. Course enrollment workflow (student)
-
-```mermaid
-flowchart LR
-    S[Student] --> View[View enrolled courses]
-    S --> Browse[Browse available courses]
-    S --> Retake[Browse retake courses]
-    Browse --> Enroll[POST /student/courses/:id/enroll]
-    Retake --> EnrollRetake[POST with retake flag]
-    Enroll --> SC[(student_courses)]
-    EnrollRetake --> SC
-    S --> Drop[DELETE enrollment]
-    Drop --> SC
-```
-
-Enrollment links a student to a course. Only enrolled students appear on attendance sheets for that course's sessions.
-
----
-
-### 4. Announcement workflow
-
-```mermaid
-flowchart TD
-    Author[Admin or Teacher] --> Create[Create announcement]
-    Create --> Target{Target audience}
-    Target -->|all| Everyone[All users]
-    Target -->|department| Dept[Department filter]
-    Target -->|section| Section[Department + section filter]
-    Everyone --> Publish[(announcements table)]
-    Dept --> Publish
-    Section --> Publish
-    Publish --> StudentView[Students see filtered list]
-    Publish --> Notify[Generate notifications]
-```
-
----
-
-### 5. Report generation workflow
-
-```mermaid
-flowchart TD
-    Staff[Admin / Teacher] --> Filters[Apply filters: course, date range, section, semester]
-    Filters --> Query[Aggregate attendance records]
-    Query --> Output[Report output]
-    Output --> Records[Individual records list]
-    Output --> CourseStats[Per-course percentages]
-    Output --> Trend[30-day trend chart]
-    Output --> Defaulters[Students below threshold]
-```
-
-Default attendance threshold: **75%** (configurable via Settings).
-
----
-
-### 6. Public lookup workflow
-
-```mermaid
-sequenceDiagram
-    participant V as Visitor
-    participant C as Client
-    participant A as /api/public
-
-    V->>C: Enter student roll number
-    C->>A: GET /public/students/:studentId
-    A-->>C: Public profile (name, attendance %, courses)
-    C-->>V: Display profile page
-```
-
-No authentication required. Rate-limited in production (30 requests/minute).
-
----
-
-## Database Schema
-
-```mermaid
-erDiagram
-    users ||--o| students : "has"
-    users ||--o| teachers : "has"
-    users ||--o{ announcements : "authors"
-    users ||--o{ notifications : "receives"
-
-    students ||--o{ student_courses : "enrolls"
-    courses ||--o{ student_courses : "has"
-    courses ||--o{ class_sessions : "schedules"
-    courses ||--o{ class_routine : "routine slots"
-    courses }o--o| teachers : "assigned"
-
-    class_sessions ||--o{ attendance : "records"
-    students ||--o{ attendance : "has"
-    users ||--o{ attendance : "marked_by"
-
-    users {
-        uuid id PK
-        varchar name
-        varchar email UK
-        text password_hash
-        enum role
-        text avatar_url
-    }
-
-    students {
-        uuid id PK
-        uuid user_id FK
-        varchar student_id UK
-        varchar department
-        int semester
-        varchar section
-        int batch_year
-    }
-
-    teachers {
-        uuid id PK
-        uuid user_id FK
-        varchar teacher_id UK
-        enum staff_type
-        int semester
-        varchar section
-    }
-
-    courses {
-        uuid id PK
-        varchar course_code UK
-        varchar course_name
-        int semester
-        uuid teacher_id FK
-    }
-
-    class_sessions {
-        uuid id PK
-        uuid course_id FK
-        date date
-        time start_time
-        time end_time
-        enum status
-    }
-
-    attendance {
-        uuid id PK
-        uuid session_id FK
-        uuid student_id FK
-        enum status
-        uuid marked_by FK
-    }
-
-    announcements {
-        uuid id PK
-        varchar title
-        text content
-        enum target_audience
-        boolean is_pinned
-    }
-
-    class_routine {
-        uuid id PK
-        uuid course_id FK
-        int day_of_week
-        time start_time
-        time end_time
-        varchar section
-    }
-
-    system_settings {
-        uuid id PK
-        varchar key UK
-        text value
-    }
-```
-
-### Supporting tables
-
-| Table | Purpose |
-|-------|---------|
-| `academic_faculty` | Faculty directory (acronym, name, designation, contact) |
-| `section_representatives` | CR/ACR contact records per section |
-| `refresh_tokens` | Hashed refresh tokens for session renewal |
-| `password_reset_tokens` | Hashed tokens for password reset flow |
-| `notifications` | In-app notifications per user |
-
----
-
-## API Reference
-
-Base URL: `http://localhost:5005/api` (development)
-
-### Public
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/public/config` | App mode, department, semester, threshold |
-| GET | `/public/students/:studentId` | Public student profile |
-
-### Authentication
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/auth/login` | Login |
-| POST | `/auth/logout` | Logout |
-| POST | `/auth/refresh-token` | Refresh access token |
-| GET | `/auth/me` | Current user profile |
-| PATCH | `/auth/change-password` | Change password |
-| POST | `/auth/register` | Register admin/teacher |
-| POST | `/auth/register-student` | Student self-registration |
-| POST | `/auth/forgot-password` | Request reset email |
-| POST | `/auth/reset-password` | Reset with token |
-
-### Admin (also accessible by teachers where noted)
-
-| Prefix | Description |
-|--------|-------------|
-| `/admin/students` | Student CRUD (create/update/delete: admin only) |
-| `/admin/courses` | Course management & enrollment |
-| `/admin/sessions` | Class sessions & attendance submission |
-| `/admin/attendance` | Patch individual attendance records |
-| `/admin/announcements` | Announcement CRUD |
-| `/admin/routine` | Routine CRUD & bulk import |
-| `/admin/reports` | Dashboard, trends, reports, settings |
-| `/admin/academic` | Faculty & section representatives |
-
-### Teacher
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/teacher/dashboard` | Scoped dashboard stats |
-| GET | `/teacher/profile` | Staff profile |
-
-### Student
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET/PATCH | `/student/profile` | Profile management |
-| POST | `/student/profile/avatar` | Avatar upload |
-| GET | `/student/courses` | Enrolled courses |
-| GET | `/student/courses/available` | Available for enrollment |
-| POST/DELETE | `/student/courses/:id/enroll` | Enroll or drop |
-| GET | `/student/attendance` | Attendance history |
-| GET | `/student/attendance/summary` | Aggregated stats |
-| GET | `/student/announcements` | Targeted announcements |
-| GET | `/student/routine` | Personal routine |
-| GET/PATCH | `/student/notifications` | Notification inbox |
-
-### Health check
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Server status |
-
----
-
-## Authentication & Security
-
-| Measure | Implementation |
-|---------|----------------|
-| Access tokens | JWT, short-lived (default 15m), sent as `Authorization: Bearer` |
-| Refresh tokens | HTTP-only cookie, path `/api/auth`, 7-day expiry |
-| Password storage | bcrypt hashing |
-| Rate limiting | Login/register/reset: 20 req/15min (production); public: 30 req/min |
-| CORS | Restricted to `CLIENT_URL` with credentials |
-| Headers | Helmet security headers |
-| Input validation | Zod schemas on controllers |
-| Scope enforcement | Server-side checks on all teacher/CR operations |
-| Cookie security | `secure: true`, `sameSite: none` in production |
-
----
-
-## Environment Variables
-
-Copy `.env.example` to `.env` and configure:
-
-### Server (required)
-
-| Variable | Description |
-|----------|-------------|
-| `PORT` | Server port (default: `5005`) |
-| `NODE_ENV` | `development` or `production` |
-| `DATABASE_URL` | NeonDB PostgreSQL connection string |
-| `JWT_ACCESS_SECRET` | Secret for access token signing |
-| `JWT_REFRESH_SECRET` | Secret for refresh token signing |
-| `JWT_ACCESS_EXPIRY` | Access token TTL (e.g. `15m`) |
-| `JWT_REFRESH_EXPIRY` | Refresh token TTL (e.g. `7d`) |
-| `CLIENT_URL` | Frontend origin for CORS (e.g. `http://localhost:5173`) |
-| `SERVER_URL` | Backend public URL (for avatar URLs) |
-
-### Server (optional)
-
-| Variable | Description |
-|----------|-------------|
-| `ALLOW_ADMIN_REGISTER` | Enable admin/teacher registration endpoint |
-| `ALLOW_STUDENT_REGISTER` | Enable student self-registration |
-| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name (profile photos) |
-| `CLOUDINARY_API_KEY` | Cloudinary API key |
-| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
-| `RESEND_API_KEY` | Resend API key for password reset emails |
-| `RESEND_FROM_EMAIL` | Sender address for transactional email |
-
-### Client
-
-| Variable | Description |
-|----------|-------------|
-| `VITE_API_URL` | API base URL (e.g. `http://localhost:5005/api`) |
-
-> **Note:** If Cloudinary is not configured, avatars are stored locally under `server/uploads/`.
-
----
-
-## Setup & Development
-
-### Prerequisites
-
-- Node.js 18+
-- NeonDB account (or any PostgreSQL database)
-- (Optional) Cloudinary account for cloud avatar storage
-- (Optional) Resend account for password reset emails
-
-### Installation
-
-```bash
-# Install dependencies
-cd client && npm install
-cd ../server && npm install
-```
-
-### Environment
-
-```bash
-cp .env.example .env
-# Edit .env with your DATABASE_URL, JWT secrets, and URLs
-```
-
-### Database
+## Data model
+
+Core tables (Drizzle schema in [`server/src/models/schema.ts`](server/src/models/schema.ts)):
+
+| Group | Tables |
+|-------|--------|
+| People | `users`, `students`, `teachers` (CRs have `staff_type = 'cr'`) |
+| Academics | `departments`, `courses`, `student_courses`, `class_routine`, `academic_faculty`, `section_representatives` |
+| Attendance | `class_sessions`, `attendance`, `session_qr_tokens`, `leave_requests`, `leave_request_courses` |
+| Communication | `announcements`, `notifications`, `notification_preferences`, `push_subscriptions` |
+| Security | `refresh_tokens`, `password_reset_tokens`, `email_otps`, `audit_logs` |
+| Settings | `system_settings` |
+
+## API overview
+
+Base path `/api/v1`. All routes except `/public/*` and the sign-in group need a bearer token.
+
+| Group | Endpoints |
+|-------|-----------|
+| **Auth** `/auth` | `POST /login` · `/logout` · `/refresh-token` · `/forgot-password` · `/reset-password` · `GET /me` · `PATCH /change-password` · `POST /email/request-code` · `/email/verify` |
+| **Public** `/public` | `GET /config` · `GET /students/:studentId` |
+| **Students** `/admin/students` | list · get · profile · create · update · delete · `POST /:id/reset-password` |
+| **Import** `/admin/import` | `GET /template` · `POST /students/preview` · `/validate` · `/commit` |
+| **Courses** `/admin/courses` | list · create · update · delete · enrol · enrolled students |
+| **Sessions** `/admin/sessions` | list · create · `GET/POST /:id/attendance` · `POST /:id/qr` |
+| **Attendance** `/admin/attendance` | `PATCH /:id` |
+| **Routine** `/admin/routine` | list · create · update · delete · bulk import |
+| **Leave** `/admin/leave` | inbox · review |
+| **Announcements** `/admin/announcements` | list · create · update · delete |
+| **Reports** `/admin/reports` | attendance · export (PDF/Excel) · dashboard · trend · low-attendance · settings |
+| **Activity log** `/admin/logs` | `GET /?q=&role=&before=&limit=` (admin only) |
+| **Student** `/student` | profile · courses · attendance · QR check-in · leave · routine · announcements · notifications |
+| **Alerts** `/alerts` | preferences · push subscription · weekly defaulters |
+
+Responses use one envelope: `{ success, data?, message?, meta? }`.
+
+## Security
+
+- Passwords are hashed with bcrypt; refresh tokens are stored hashed and rotated on use.
+- New accounts must replace the ID/ID password before the API will serve anything else.
+- Password-reset links and OTP codes go only to an email the user has proved they own. Codes expire after 10 minutes and lock after 5 wrong tries.
+- Role checks sit on every route; teachers and CRs are further limited to their own section's data.
+- Helmet headers, CORS limited to `CLIENT_URL`, and strict rate limits on sign-in routes in production.
+- Uploaded images are checked by content, not just file name.
+- Once an admin exists, further admin sign-up is closed; open sign-up is off by default in production.
+
+## Testing
 
 ```bash
 cd server
-npm run db:push      # Push schema to database (development)
-# or
-npm run db:generate  # Generate migration files
-npm run db:migrate   # Apply migrations
+npm test                # unit tests: semester maths, audit labels, photo parsing
+npm run test:smoke      # first sign-in, forced password change, email code, reset, activity log
+npm run test:cr         # a CR can edit only their own section's routine
+npx tsc --noEmit        # type check
 ```
 
-### Seed institutional data (optional)
-
-```bash
-cd server
-npm run db:seed           # Import NUBTK courses, routine, faculty, students, CR accounts
-npm run db:seed:fresh     # Full refresh (clears and re-imports)
-```
-
-### Run development servers
-
-```bash
-# Terminal 1 — Backend
-cd server && npm run dev
-
-# Terminal 2 — Frontend
-cd client && npm run dev
-```
-
-| Service | URL |
-|---------|-----|
-| Frontend | http://localhost:5173 |
-| Backend API | http://localhost:5005/api |
-| Health check | http://localhost:5005/api/health |
-
----
-
-## Database & Seeding
-
-The primary seed script (`seed-nubtk.ts`) imports data from parsed NUBTK markdown sources:
-
-```mermaid
-flowchart LR
-    MD[NUBTK Markdown Sources] --> Parser[parse-markdown.ts]
-    Parser --> Courses[Courses catalog]
-    Parser --> Routine[Class routine slots]
-    Parser --> Faculty[Faculty directory]
-    Parser --> Reps[Section representatives]
-    Parser --> S8E[Section 8E student roster]
-    Parser --> CR[CR accounts 1-8 × A-F]
-    Courses --> DB[(PostgreSQL)]
-    Routine --> DB
-    Faculty --> DB
-    Reps --> DB
-    S8E --> DB
-    CR --> DB
-```
-
-### What gets seeded
-
-| Data | Description |
-|------|-------------|
-| **Courses** | All CSE courses with codes, names, semesters |
-| **Class routine** | Weekly schedule slots (day, time, room, section, teacher acronym) |
-| **Faculty** | Academic faculty directory for the term |
-| **Section representatives** | CR/ACR contact records |
-| **Section 8E students** | Full student roster with course enrollments |
-| **CR accounts** | One scoped teacher account per semester × section |
-
-### Seed commands
-
-| Command | Description |
-|---------|-------------|
-| `npm run db:seed` | Incremental NUBTK import |
-| `npm run db:seed:fresh` | Clear routine/reference data and re-import |
-| `npm run db:seed:legacy` | Legacy generic seed script |
-
-### Account setup after seeding
-
-After seeding, accounts are created with institution-specific formats:
-
-- **Students:** email `{studentId}@gmail.com`, password set to their student ID
-- **CR accounts:** email `cr{semester}{section}@gmail.com`, password matches the email local part
-- **Admin:** must be created via registration or manual database insert
-
-> Configure credentials through your institution's account provisioning process. Do not commit real passwords or secrets to version control.
-
----
-
-## Scripts Reference
-
-### Server (`server/`)
-
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start dev server with hot reload (tsx watch) |
-| `npm run build` | Compile TypeScript to `dist/` |
-| `npm start` | Run production build |
-| `npm run db:generate` | Generate Drizzle migration files |
-| `npm run db:migrate` | Apply migrations |
-| `npm run db:push` | Push schema directly (dev) |
-| `npm run db:seed` | Seed NUBTK data |
-| `npm run db:seed:fresh` | Fresh NUBTK seed |
-| `npm run db:seed:legacy` | Legacy seed |
-
-### Client (`client/`)
-
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start Vite dev server |
-| `npm run build` | TypeScript check + production build |
-| `npm run preview` | Preview production build |
-| `npm run lint` | ESLint |
-
----
+`test:smoke` and `test:cr` call a running development server (`npm run dev` with `LOCAL_DB` set). CI (`.github/workflows/ci.yml`) runs type checks, unit tests and the client build on every push.
 
 ## Deployment
 
-```mermaid
-flowchart LR
-    subgraph Production
-        Vercel[Vercel - Client]
-        Railway[Railway / Render - Server]
-        Neon[(NeonDB)]
-        CDN[Cloudinary - optional]
-    end
+Production runs on a VPS with nginx in front and PM2 supervising a single API process. The scheduler lives inside that process, so **keep it at one instance**.
 
-    Vercel -->|VITE_API_URL| Railway
-    Railway --> Neon
-    Railway --> CDN
+```bash
+bash deploy/preflight.sh     # checks the server before first deploy
+bash deploy/deploy.sh        # install, build, start or reload PM2
+bash update.sh               # later: pull main, rebuild, publish the site, reload the API
 ```
 
-### Client (Vercel)
+- nginx serves the built client and proxies `/api` to `127.0.0.1:3003` ([`deploy/nginx`](deploy/nginx)).
+- The setup is built to share a VPS with other sites without touching them; see [`deploy/COEXISTENCE.md`](deploy/COEXISTENCE.md).
+- After pulling a release that changes the schema, run `npm run db:push`. If it offers to truncate a table, answer **No**.
 
-1. Connect the `client/` directory
-2. Set `VITE_API_URL` to your production API URL
-3. Build command: `npm run build`
-4. Output directory: `dist`
+## Mobile app
 
-### Server (Railway / Render)
+`mobile/` is an Expo (React Native) app that talks to `/api/v1`. It currently has sign-in and a student summary; QR check-in is next.
 
-1. Connect the `server/` directory
-2. Set all server environment variables
-3. Build command: `npm run build`
-4. Start command: `npm start`
-5. Run `npm run db:migrate` on deploy
+## Roadmap
 
-### Production checklist
+See [`New Features.md`](New%20Features.md) for planned work. Near-term items:
 
-- [ ] Set strong `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`
-- [ ] Set `NODE_ENV=production`
-- [ ] Set `CLIENT_URL` to production frontend URL
-- [ ] Set `SERVER_URL` to production backend URL
-- [ ] Configure `DATABASE_URL` for production NeonDB branch
-- [ ] Enable HTTPS (required for secure cookies)
-- [ ] Set `secure: true` and `sameSite: none` on refresh cookies (automatic in production)
-- [ ] Configure Resend for password reset emails
-- [ ] Configure Cloudinary or ensure upload directory is persisted
-- [ ] Disable open registration unless intended (`ALLOW_ADMIN_REGISTER`, `ALLOW_STUDENT_REGISTER`)
+- QR check-in and offline marking in the mobile app
+- A real-email requirement for staff accounts
+- Course titles for imported programs
+- Phone-width and accessibility pass across every staff page
 
----
+## License
 
-## System Settings
-
-Configurable via Admin → Settings (stored in `system_settings`):
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| `attendance_threshold` | `75` | Minimum attendance percentage |
-| `academic_year` | `2025-2026` | Display academic year |
-| `current_semester` | `8` | Active semester for defaults |
-| `app_mode` | `general` | `general` or `advanced` UI mode |
-
----
-
-## License & Attribution
-
-Built for university CSE department attendance management. Tailored for NUBTK academic data structures including routine parsing, faculty directories, and section representative records.
+Private project. All rights reserved unless a license file says otherwise.

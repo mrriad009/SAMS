@@ -14,7 +14,7 @@ export function GeneralLayout() {
   const routinePath = user ? getStaffRoutinePath(user.role) : '/login';
 
   return (
-    <div className="min-h-screen bg-background dark:bg-dark-bg">
+    <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-surface/90 backdrop-blur dark:border-slate-700 dark:bg-dark-surface/90">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-2">

@@ -24,6 +24,10 @@ export interface AppConfig {
   department: string;
   departments?: Array<{ code: string; name: string }>;
   currentSemester: number;
+  termLabel?: string;
+  termCount?: number;
+  termMonths?: number;
+  termStartMonth?: number;
   attendanceThreshold: number;
   academicYear: string;
 }
@@ -51,7 +55,10 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
   me: () => api.get<ApiResponse<User>>('/auth/me'),
   changePassword: (currentPassword: string, newPassword: string) =>
-    api.patch('/auth/change-password', { currentPassword, newPassword }),
+    api.patch<ApiResponse<{ accessToken: string }>>('/auth/change-password', { currentPassword, newPassword }),
+  requestEmailCode: (email: string) =>
+    api.post<ApiResponse<{ sent: boolean; devCode?: string }>>('/auth/email/request-code', { email }),
+  verifyEmail: (code: string) => api.post<ApiResponse<{ email: string }>>('/auth/email/verify', { code }),
   registerStudent: (data: {
     name: string;
     email: string;
@@ -88,6 +95,24 @@ export const adminStudentsApi = {
   create: (data: Partial<Student>) => api.post('/admin/students', data),
   update: (id: string, data: Partial<Student>) => api.patch(`/admin/students/${id}`, data),
   delete: (id: string) => api.delete(`/admin/students/${id}`),
+  resetPassword: (id: string) => api.post(`/admin/students/${encodeURIComponent(id)}/reset-password`),
+};
+
+export interface AuditLogRow {
+  id: string;
+  actorName: string | null;
+  actorRole: string | null;
+  action: string;
+  path: string | null;
+  status: number | null;
+  ip: string | null;
+  detail: string | null;
+  createdAt: string;
+}
+
+export const adminLogsApi = {
+  list: (params: { q?: string; role?: string; before?: string; limit?: number }) =>
+    api.get<ApiResponse<{ items: AuditLogRow[]; nextBefore: string | null }>>('/admin/logs', { params }),
 };
 
 export const adminCoursesApi = {
@@ -222,4 +247,48 @@ export const alertsApi = {
   vapidPublicKey: () => api.get<ApiResponse<{ publicKey: string }>>('/alerts/vapid-public-key'),
   subscribePush: (subscription: PushSubscriptionJSON) => api.post('/alerts/push-subscription', subscription),
   weeklyDefaulters: () => api.post('/alerts/weekly-defaulters'),
+};
+
+export type ImportRowData = {
+  studentId: string;
+  name: string;
+  program: string;
+  section: string;
+  level?: number;
+  batchYear?: number;
+  email?: string;
+  phone?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+};
+export type ImportPreviewRow = { row: number; status: 'new' | 'exists' | 'error'; messages: string[]; data: ImportRowData };
+export type ImportPreview = {
+  rows: ImportPreviewRow[];
+  newPrograms: string[];
+  summary: { total: number; new: number; exists: number; error: number };
+};
+
+export type ImportDefaults = { program?: string; level?: string; section?: string; batchYear?: string };
+
+export const adminImportApi = {
+  template: async () => (await api.get<Blob>('/admin/import/template', { responseType: 'blob' })).data,
+  /** accepts a spreadsheet or a photo; `defaults` fill any blank cell */
+  preview: (file: File, defaults: ImportDefaults = {}) => {
+    const body = new FormData();
+    Object.entries(defaults).forEach(([k, v]) => v && body.append(k, v));
+    body.append('file', file);
+    // let the browser set the multipart boundary instead of the JSON default header
+    return api.post<ApiResponse<ImportPreview>>('/admin/import/students/preview', body, {
+      headers: { 'Content-Type': undefined },
+      timeout: 120_000, // reading a photo can take a while
+    });
+  },
+  /** re-checks rows the admin corrected in the review table */
+  validate: (rows: Array<ImportRowData & { row: number }>, defaults: ImportDefaults = {}) =>
+    api.post<ApiResponse<ImportPreview>>('/admin/import/students/validate', { rows, defaults }),
+  commit: (rows: ImportRowData[]) =>
+    api.post<ApiResponse<{ created: number; failed: Array<{ studentId: string; message: string }> }>>(
+      '/admin/import/students/commit',
+      { rows }
+    ),
 };

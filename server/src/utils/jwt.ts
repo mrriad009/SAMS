@@ -6,6 +6,8 @@ export interface TokenPayload {
   userId: string;
   role: 'admin' | 'teacher' | 'student';
   email: string;
+  /** set until the first password is replaced; the API refuses everything but account setup meanwhile */
+  mustChange?: boolean;
 }
 
 export function signAccessToken(payload: TokenPayload): string {

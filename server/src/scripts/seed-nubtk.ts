@@ -180,6 +180,14 @@ async function seedSection8EStudents(
     const [existingUser] = await db.select().from(users).where(eq(users.email, email)).limit(1);
 
     if (existingUser && !options?.replaceAll) {
+      // a student created earlier (e.g. before the timetable was loaded) still needs this section's courses
+      const [existing] = await db.select({ id: students.id }).from(students).where(eq(students.userId, existingUser.id)).limit(1);
+      if (existing && courseIds.length > 0) {
+        await db
+          .insert(studentCourses)
+          .values(courseIds.map((courseId) => ({ studentId: existing.id, courseId })))
+          .onConflictDoNothing();
+      }
       continue;
     }
 

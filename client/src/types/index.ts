@@ -7,6 +7,9 @@ export interface User {
   role: UserRole;
   avatarUrl?: string | null;
   phone?: string | null;
+  mustChangePassword?: boolean;
+  contactEmail?: string | null;
+  emailVerifiedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   profile?: StudentProfile | TeacherProfile | null;

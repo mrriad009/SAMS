@@ -18,13 +18,13 @@ export default function StudentAnnouncementsPage() {
   return (
     <div className="min-w-0 space-y-6">
       <div>
-        <h2 className="font-display text-2xl font-bold">Announcements</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight">Announcements</h2>
         <p className="text-muted-foreground">Classroom notices and updates</p>
       </div>
 
       <div className="space-y-4">
         {isLoading ? null : (announcements || []).map((a: { id: string; title: string; content: string; isPinned: boolean; createdAt: string; authorName?: string }) => (
-          <Card key={a.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => setSelected(a)}>
+          <Card key={a.id} className="cursor-pointer hover:border-primary/40 transition-colors" onClick={() => setSelected(a)}>
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 {a.isPinned && <Badge variant="warning"><Pin className="mr-1 h-3 w-3" />Pinned</Badge>}

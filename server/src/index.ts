@@ -18,6 +18,10 @@ validateEnv();
 configureCloudinary();
 await ensureUploadDirs();
 
+// academic structure must be in memory before any term is calculated
+const { applyAcademicStructure } = await import('./services/academic.service.js');
+await applyAcademicStructure().catch((e) => console.warn('Academic structure not loaded:', e));
+
 const app = express();
 
 if (env.isProduction) {
@@ -45,10 +49,13 @@ app.use(
   express.static(path.join(__dirname, '../uploads'))
 );
 
-app.get('/api/health', (_req, res) => {
+app.get(['/api/health', '/api/v1/health'], (_req, res) => {
   res.json({ success: true, message: 'Server is running' });
 });
 
+// /api/v1 is the stable path for the mobile app; /api stays for the web client.
+// v1 must be mounted first: '/api' would otherwise match the prefix and report 'not found'.
+app.use('/api/v1', routes);
 app.use('/api', routes);
 
 app.use(notFoundHandler);
@@ -57,5 +64,8 @@ app.use(errorHandler);
 app.listen(env.port, () => {
   console.log(`Server running on port ${env.port} in ${env.nodeEnv} mode`);
 });
+
+const { startScheduler } = await import('./services/scheduler.service.js');
+startScheduler();
 
 export default app;

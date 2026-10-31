@@ -18,10 +18,10 @@ import { formatDate } from '@/lib/utils';
 import { useReadOnlyStaff } from '@/hooks/useReadOnlyStaff';
 
 const statCards = [
-  { key: 'totalStudents', label: 'Total Students', icon: Users, color: 'text-primary' },
-  { key: 'totalCourses', label: 'Total Courses', icon: BookOpen, color: 'text-secondary' },
-  { key: 'todaySessions', label: "Today's Sessions", icon: Calendar, color: 'text-warning' },
-  { key: 'monthlyAttendancePercentage', label: 'Monthly Attendance', icon: TrendingUp, color: 'text-success', suffix: '%' },
+  { key: 'totalStudents', label: 'Total Students', icon: Users, color: 'bg-primary/10 text-primary' },
+  { key: 'totalCourses', label: 'Total Courses', icon: BookOpen, color: 'bg-secondary/10 text-secondary' },
+  { key: 'todaySessions', label: "Today's Sessions", icon: Calendar, color: 'bg-warning/10 text-warning' },
+  { key: 'monthlyAttendancePercentage', label: 'Monthly Attendance', icon: TrendingUp, color: 'bg-success/10 text-success', suffix: '%' },
 ];
 
 export default function AdminDashboardPage() {
@@ -59,7 +59,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="min-w-0 space-y-6">
       <div>
-        <h2 className="font-display text-xl font-bold sm:text-2xl">Dashboard</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight">Dashboard</h2>
         <p className="text-sm text-muted-foreground sm:text-base">
           {readOnly ? 'Section overview — view data and collect attendance' : 'Overview of your attendance system'}
         </p>
@@ -77,7 +77,7 @@ export default function AdminDashboardPage() {
             >
               <Card>
                 <CardContent className="flex items-center gap-4 p-6">
-                  <div className={`rounded-lg bg-slate-100 p-3 dark:bg-slate-800 ${card.color}`}>
+                  <div className={`rounded-xl p-3 ${card.color}`}>
                     <Icon className="h-6 w-6" />
                   </div>
                   <div>
@@ -110,7 +110,7 @@ export default function AdminDashboardPage() {
                   <XAxis dataKey="date" fontSize={11} />
                   <YAxis domain={[0, 100]} fontSize={11} width={32} />
                   <Tooltip />
-                  <Line type="monotone" dataKey="percentage" stroke="#3B82F6" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="percentage" stroke="#2F6BFF" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

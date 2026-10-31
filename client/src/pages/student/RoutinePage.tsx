@@ -31,7 +31,7 @@ export default function StudentRoutinePage() {
     cn(
       'shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
       selected
-        ? 'bg-primary text-white shadow-md'
+        ? 'bg-primary text-white'
         : 'bg-slate-100 dark:bg-slate-800',
       today === day && !selected && 'ring-2 ring-primary/60 text-primary dark:text-primary'
     );
@@ -40,13 +40,13 @@ export default function StudentRoutinePage() {
     cn(
       'transition-shadow',
       today === day &&
-        'border-primary bg-primary/10 ring-2 ring-primary shadow-lg shadow-primary/15 dark:bg-primary/15'
+        'border-primary bg-primary/10 ring-1 ring-primary dark:bg-primary/15'
     );
 
   return (
     <div className="min-w-0 space-y-6">
       <div>
-        <h2 className="font-display text-2xl font-bold">Class Routine</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight">Class Routine</h2>
         <p className="text-muted-foreground">
           Your weekly timetable
           {displayDays.includes(today) && (

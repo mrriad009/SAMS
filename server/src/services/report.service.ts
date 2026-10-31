@@ -53,7 +53,7 @@ export async function getAttendanceReport(filters: ReportFilters) {
       courseId: courses.id,
       courseCode: courses.courseCode,
       courseName: courses.courseName,
-      total: sql<number>`count(${attendance.id})::int`,
+      total: sql<number>`count(case when ${attendance.status} <> 'excused' then 1 end)::int`,
       present: sql<number>`count(case when ${attendance.status} in ('present', 'late') then 1 end)::int`,
     })
     .from(attendance)

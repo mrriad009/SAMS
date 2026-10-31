@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getAttendanceColor } from '@/lib/utils';
+import { termLabel } from '@/config/academic';
 
 interface StudentProfileViewProps {
   data: PublicStudentProfile;
@@ -38,12 +39,12 @@ export function StudentProfileView({ data, backTo, backLabel = 'Back to students
             className="mx-auto sm:mx-0"
           />
           <div className="min-w-0 flex-1 text-center sm:text-left">
-            <h1 className="font-display text-2xl font-bold">{profile.name}</h1>
+            <h1 className="font-display text-3xl font-semibold tracking-tight">{profile.name}</h1>
             <p className="mt-1 font-mono text-sm text-muted-foreground">{profile.studentId}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
               <Badge variant="secondary">{profile.department}</Badge>
               <Badge>Section {profile.section}</Badge>
-              <Badge>Semester {profile.semester}</Badge>
+              <Badge>{termLabel()} {profile.semester}</Badge>
             </div>
             <div className="mt-4 space-y-2 text-sm text-muted-foreground">
               {profile.email && (
@@ -114,7 +115,7 @@ export function StudentProfileView({ data, backTo, backLabel = 'Back to students
                 <Card key={c.id}>
                   <CardContent className="p-4">
                     <p className="font-mono text-xs text-muted-foreground">{c.courseCode}</p>
-                    <p className="font-medium">{c.courseName}</p>
+                    <p className="font-medium">{c.courseName !== c.courseCode ? c.courseName : ''}</p>
                     {c.teacherName && (
                       <p className="mt-1 text-xs text-muted-foreground">Instructor: {c.teacherName}</p>
                     )}
@@ -170,7 +171,7 @@ export function StudentProfileView({ data, backTo, backLabel = 'Back to students
                     <tr key={c.courseId} className="border-b dark:border-slate-700">
                       <td className="p-4">
                         <span className="font-mono text-xs">{c.courseCode}</span>
-                        <span className="ml-2">{c.courseName}</span>
+                        {c.courseName !== c.courseCode && <span className="ml-2">{c.courseName}</span>}
                       </td>
                       <td className="p-4">{c.present}</td>
                       <td className="p-4">{c.total}</td>

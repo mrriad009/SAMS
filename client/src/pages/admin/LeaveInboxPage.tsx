@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { SelectField } from '@/components/ui/select-field';
+import { termLabel } from '@/config/academic';
 
 interface InboxCourse {
   courseCode: string;
@@ -61,9 +62,13 @@ export default function LeaveInboxPage() {
 
   return (
     <div className="min-w-0 space-y-5">
-      <div>
-        <h2 className="font-display text-xl font-bold sm:text-2xl">Leave requests</h2>
-        <p className="text-sm text-muted-foreground">Approve a request to mark those classes excused.</p>
+      <div className="page-header">
+        <div>
+          <h2 className="font-display text-3xl font-semibold tracking-tight">Leave requests</h2>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            {isLoading ? 'Loading requests…' : `${(data || []).length} ${status || 'total'} · approving one marks those classes excused`}
+          </p>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -81,12 +86,10 @@ export default function LeaveInboxPage() {
           <Input value={section} onChange={(e) => setSection(e.target.value.toUpperCase())} placeholder="E" />
         </div>
         <div className="space-y-1">
-          <Label>Semester</Label>
+          <Label>{termLabel()}</Label>
           <Input value={semester} onChange={(e) => setSemester(e.target.value)} placeholder="8" />
         </div>
       </div>
-
-      {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
 
       <div className="space-y-3">
         {(data || []).map((row) => (
@@ -96,7 +99,7 @@ export default function LeaveInboxPage() {
                 <div>
                   <p className="font-medium">{row.studentName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {row.studentId} · Sem {row.semester} · Sec {row.section} · {row.department}
+                    {row.studentId} · {termLabel()} {row.semester} · Section {row.section} · {row.department}
                   </p>
                 </div>
                 <Badge variant={row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'danger' : 'warning'}>
@@ -137,9 +140,9 @@ export default function LeaveInboxPage() {
           </Card>
         ))}
         {!isLoading && (data || []).length === 0 && (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground dark:border-slate-700">
-            No leave requests match these filters.
-          </p>
+          <Card>
+            <CardContent className="py-12 text-center text-sm text-muted-foreground">No leave requests match these filters.</CardContent>
+          </Card>
         )}
       </div>
     </div>

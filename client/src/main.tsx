@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import './index.css';
+import { applyTheme } from './lib/theme';
 
 registerSW({ immediate: true });
 
-document.documentElement.classList.add('dark');
+applyTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

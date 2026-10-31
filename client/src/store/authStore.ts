@@ -11,6 +11,7 @@ interface AuthState {
   isLoading: boolean;
   hasHydrated: boolean;
   setAccessToken: (token: string) => void;
+  patchUser: (changes: Partial<User>) => void;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   clearSession: () => void;
@@ -28,6 +29,8 @@ export const useAuthStore = create<AuthState>()(
       hasHydrated: false,
       setAccessToken: (token) =>
         set({ accessToken: token, isAuthenticated: true }),
+
+      patchUser: (changes) => set((s) => (s.user ? { user: { ...s.user, ...changes } } : {})),
 
       login: async (email, password) => {
         set({ isLoading: true });

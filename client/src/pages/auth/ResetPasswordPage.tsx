@@ -60,17 +60,14 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <Card className="border-0 shadow-lg dark:bg-dark-surface">
+      <Card>
         <CardHeader>
-          <CardTitle className="font-display text-2xl">Invalid Reset Link</CardTitle>
+          <CardTitle className="font-display text-2xl">Invalid reset link</CardTitle>
           <CardDescription>This password reset link is invalid or has expired.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Link to="/forgot-password" className="block text-center text-sm text-primary hover:underline">
             Request a new reset link
-          </Link>
-          <Link to="/login" className="block text-center text-sm text-muted-foreground hover:underline">
-            Back to login
           </Link>
         </CardContent>
       </Card>
@@ -78,30 +75,27 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <Card className="border-0 shadow-lg dark:bg-dark-surface">
+    <Card>
       <CardHeader>
-        <CardTitle className="font-display text-2xl">Reset Password</CardTitle>
+        <CardTitle className="font-display text-2xl">Reset password</CardTitle>
         <CardDescription>Enter your new password below</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="newPassword">New Password</Label>
+            <Label htmlFor="newPassword">New password</Label>
             <Input id="newPassword" type="password" {...register('newPassword')} />
             {errors.newPassword && <p className="text-xs text-danger">{errors.newPassword.message}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
+            <Label htmlFor="confirmPassword">Confirm password</Label>
             <Input id="confirmPassword" type="password" {...register('confirmPassword')} />
             {errors.confirmPassword && <p className="text-xs text-danger">{errors.confirmPassword.message}</p>}
           </div>
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? 'Resetting...' : 'Reset Password'}
+            {loading ? 'Resetting…' : 'Reset password'}
           </Button>
         </form>
-        <Link to="/login" className="mt-4 block text-center text-sm text-primary hover:underline">
-          Back to login
-        </Link>
       </CardContent>
     </Card>
   );

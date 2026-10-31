@@ -87,7 +87,7 @@ export default function AnnouncementsPage() {
     <div className="min-w-0 space-y-6">
       <div className="page-header">
         <div>
-          <h2 className="font-display text-xl font-bold sm:text-2xl">Announcements</h2>
+          <h2 className="font-display text-3xl font-semibold tracking-tight">Announcements</h2>
           <p className="text-sm text-muted-foreground sm:text-base">
             {readOnly
               ? `Post notices for Section ${lockedSection ?? 'your section'} — students in your section will be notified`

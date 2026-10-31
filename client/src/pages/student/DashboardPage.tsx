@@ -34,7 +34,7 @@ export default function StudentDashboardPage() {
 
   const pct = summary?.overall?.percentage ?? 0;
   const chartData = [{ name: 'Present', value: pct }, { name: 'Absent', value: 100 - pct }];
-  const COLORS = ['#22C55E', '#E2E8F0'];
+  const COLORS = ['#22C55E', 'rgba(148,163,184,0.28)'];
 
   const quickLinks = [
     { to: '/student/routine', label: 'Routine', icon: Calendar },
@@ -45,9 +45,9 @@ export default function StudentDashboardPage() {
 
   return (
     <div className="min-w-0 space-y-6">
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <h2 className="font-display text-2xl font-bold">Hello, {user?.name}!</h2>
-        <p className="text-muted-foreground">Here&apos;s your attendance overview</p>
+      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+        <p className="text-sm text-muted-foreground">Welcome back</p>
+        <h2 className="font-display text-3xl font-semibold">{user?.name}</h2>
       </motion.div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -113,9 +113,11 @@ export default function StudentDashboardPage() {
           const Icon = link.icon;
           return (
             <Link key={link.to} to={link.to}>
-              <Card className="hover:shadow-md transition-shadow cursor-pointer">
+              <Card className="cursor-pointer transition-colors hover:border-primary/50">
                 <CardContent className="flex flex-col items-center gap-2 p-4">
-                  <Icon className="h-6 w-6 text-primary" />
+                  <span className="rounded-md bg-primary/10 p-2.5 text-primary">
+                    <Icon className="h-5 w-5" />
+                  </span>
                   <span className="text-sm font-medium">{link.label}</span>
                 </CardContent>
               </Card>

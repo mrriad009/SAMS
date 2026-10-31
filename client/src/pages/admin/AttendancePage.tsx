@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { SessionQrPanel } from '@/components/attendance/SessionQrPanel';
 import { applyLiveSheet } from '@/lib/live-attendance';
-import { CSE_DEPARTMENT, SECTIONS, SEMESTERS } from '@/config/academic';
+import { CSE_DEPARTMENT, SECTIONS, SEMESTERS, termLabel } from '@/config/academic';
 import { useStaffPermissions } from '@/hooks/useStaffPermissions';
 
 const statusConfig: Record<AttendanceStatus, { icon: typeof Check; color: string; label: string }> = {
@@ -145,7 +145,7 @@ export default function AttendancePage() {
   return (
     <div className="min-w-0 space-y-6">
       <div>
-        <h2 className="font-display text-xl font-bold sm:text-2xl">Attendance Manager</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight">Attendance Manager</h2>
         <p className="text-sm text-muted-foreground sm:text-base">
           {CSE_DEPARTMENT} · mark daily class attendance
           {attendanceTodayOnly && ' · Today only'}
@@ -156,7 +156,7 @@ export default function AttendancePage() {
         <CardContent className="p-4 sm:p-6 space-y-4">
           <div className="filter-grid">
             <div className="field-full">
-              <Label>Semester</Label>
+              <Label>{termLabel()}</Label>
               <SelectField
                 value={filters.semester}
                 placeholder="Select semester"
@@ -168,7 +168,7 @@ export default function AttendancePage() {
               >
                 {SEMESTERS.map((s) => (
                   <option key={s} value={s}>
-                    Semester {s}
+                    {termLabel()} {s}
                   </option>
                 ))}
               </SelectField>

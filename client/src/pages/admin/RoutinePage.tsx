@@ -19,6 +19,7 @@ import {
   sortDayValues,
   dayLabel,
   getTodayIsoDayOfWeek,
+  termLabel,
 } from '@/config/academic';
 import type { Course, TeacherProfile } from '@/types';
 import { CSE_DEPARTMENT } from '@/config/academic';
@@ -78,10 +79,12 @@ function defaultViewFilters(
 }
 
 export default function RoutinePage() {
-  const readOnly = useReadOnlyStaff();
+  const readOnly = useReadOnlyStaff(); // teacher/CR: view locked to their own section
   const { user } = useAuth();
   const { lockedSection, lockedSemester } = useStaffPermissions();
   const teacherProfile = user?.profile as TeacherProfile | undefined;
+  // a class representative may edit, but only inside their locked section
+  const canEdit = !readOnly || (teacherProfile?.staffType === 'cr' && !!teacherProfile.section);
   const todayIso = getTodayIsoDayOfWeek();
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
@@ -353,7 +356,7 @@ export default function RoutinePage() {
         Rm {s.roomNumber ?? '—'}
         {s.teacherAcronym ? ` · ${s.teacherAcronym}` : s.teacherName ? ` · ${s.teacherName}` : ''}
       </p>
-      {!readOnly && (
+      {canEdit && (
         <button
           type="button"
           className="absolute top-1 right-1 rounded p-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
@@ -369,14 +372,14 @@ export default function RoutinePage() {
     <div className="min-w-0 space-y-6">
       <div className="page-header">
         <div>
-          <h2 className="font-display text-xl font-bold sm:text-2xl">Class Routine</h2>
+          <h2 className="font-display text-3xl font-semibold tracking-tight">Class Routine</h2>
           <p className="text-sm text-muted-foreground sm:text-base">
             {readOnly && viewFilters.section && viewFilters.semester
-              ? `${viewFilters.department} · Semester ${viewFilters.semester} · Section ${viewFilters.section}`
+              ? `${viewFilters.department} · ${termLabel()} ${viewFilters.semester} · Section ${viewFilters.section}`
               : 'Weekly timetable builder'}
           </p>
         </div>
-        {!readOnly && (
+        {canEdit && (
           <div className="page-actions">
             <Button variant="outline" className="w-full sm:w-auto" onClick={openQuickSetup}>
               <CalendarDays className="mr-1 h-4 w-4" />
@@ -438,7 +441,7 @@ export default function RoutinePage() {
                 </SelectField>
               </div>
               <div className="field-full">
-                <Label>Semester</Label>
+                <Label>{termLabel()}</Label>
                 <SelectField
                   value={viewFilters.semester}
                   placeholder="Select semester"
@@ -447,7 +450,7 @@ export default function RoutinePage() {
                 >
                   {SEMESTERS.map((s) => (
                     <option key={s} value={s}>
-                      Semester {s}
+                      {termLabel()} {s}
                     </option>
                   ))}
                 </SelectField>
@@ -482,7 +485,7 @@ export default function RoutinePage() {
                     onClick={() => setMobileDay(d)}
                     className={cn(
                       'shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
-                      mobileDay === d ? 'bg-primary text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800',
+                      mobileDay === d ? 'bg-primary text-white' : 'bg-slate-100 dark:bg-slate-800',
                       todayIso === d && mobileDay !== d && 'ring-2 ring-primary/60 text-primary dark:text-primary'
                     )}
                   >
@@ -512,7 +515,7 @@ export default function RoutinePage() {
                         key={dayNum}
                         className={cn(
                           isToday &&
-                            'border-primary bg-primary/10 ring-2 ring-primary shadow-lg shadow-primary/15 dark:bg-primary/15'
+                            'border-primary bg-primary/10 ring-1 ring-primary dark:bg-primary/15'
                         )}
                       >
                         <CardHeader className={cn('p-3', isToday && 'border-b border-primary/20 bg-primary/10')}>
@@ -542,7 +545,7 @@ export default function RoutinePage() {
         </>
       )}
 
-      {showQuickSetup && !readOnly && (
+      {showQuickSetup && canEdit && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
           <Card className="max-h-[90vh] w-full max-w-4xl overflow-y-auto">
             <CardHeader>
@@ -557,6 +560,7 @@ export default function RoutinePage() {
                   <Label>Department</Label>
                   <SelectField
                     value={quickFilters.department}
+                    disabled={readOnly}
                     placeholder="Select department"
                     onChange={(e) =>
                       setQuickFilters({ department: e.target.value, section: '', semester: '' })
@@ -574,7 +578,7 @@ export default function RoutinePage() {
                   <SelectField
                     value={quickFilters.section}
                     placeholder="Select section"
-                    disabled={!quickFilters.department}
+                    disabled={readOnly || !quickFilters.department}
                     onChange={(e) =>
                       setQuickFilters({ ...quickFilters, section: e.target.value, semester: '' })
                     }
@@ -587,16 +591,16 @@ export default function RoutinePage() {
                   </SelectField>
                 </div>
                 <div className="field-full">
-                  <Label>Semester</Label>
+                  <Label>{termLabel()}</Label>
                   <SelectField
                     value={quickFilters.semester}
                     placeholder="Select semester"
-                    disabled={!quickFilters.section}
+                    disabled={readOnly || !quickFilters.section}
                     onChange={(e) => setQuickFilters({ ...quickFilters, semester: e.target.value })}
                   >
                     {SEMESTERS.map((s) => (
                       <option key={s} value={s}>
-                        Semester {s}
+                        {termLabel()} {s}
                       </option>
                     ))}
                   </SelectField>
@@ -726,7 +730,7 @@ export default function RoutinePage() {
         </div>
       )}
 
-      {showModal && !readOnly && (
+      {showModal && canEdit && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
           <Card className="max-h-[90vh] w-full max-w-md overflow-y-auto">
             <CardHeader>
@@ -738,6 +742,7 @@ export default function RoutinePage() {
                   <Label>Department</Label>
                   <SelectField
                     value={form.department}
+                    disabled={readOnly}
                     placeholder="Select department"
                     onChange={(e) =>
                       setForm({ ...form, department: e.target.value, section: '', semester: '', courseId: '' })
@@ -755,7 +760,7 @@ export default function RoutinePage() {
                   <SelectField
                     value={form.section}
                     placeholder="Select section"
-                    disabled={!form.department}
+                    disabled={readOnly || !form.department}
                     onChange={(e) => setForm({ ...form, section: e.target.value, semester: '', courseId: '' })}
                   >
                     {SECTIONS.map((s) => (
@@ -767,16 +772,16 @@ export default function RoutinePage() {
                 </div>
               </div>
               <div className="field-full">
-                <Label>Semester</Label>
+                <Label>{termLabel()}</Label>
                 <SelectField
                   value={form.semester}
                   placeholder="Select semester"
-                  disabled={!form.section}
+                  disabled={readOnly || !form.section}
                   onChange={(e) => setForm({ ...form, semester: e.target.value, courseId: '' })}
                 >
                   {SEMESTERS.map((s) => (
                     <option key={s} value={s}>
-                      Semester {s}
+                      {termLabel()} {s}
                     </option>
                   ))}
                 </SelectField>

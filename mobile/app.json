@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "SAMS",
+    "slug": "sams-mobile",
+    "scheme": "sams",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router", "expo-secure-store"],
+    "ios": { "bundleIdentifier": "online.samsbd.app" },
+    "android": { "package": "online.samsbd.app" },
+    "extra": { "apiUrl": "https://samsbd.online/api/v1" }
+  }
+}

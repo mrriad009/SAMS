@@ -2,7 +2,7 @@ import { calculateSemester } from '../utils/semester.js';
 import { eq, and, or, ilike, sql, desc } from 'drizzle-orm';
 import { db } from '../config/db.js';
 import { users, students, studentCourses, courses } from '../models/schema.js';
-import { hashPassword, sendWelcomeEmail } from './auth.service.js';
+import { hashPassword } from './auth.service.js';
 import { AppError } from '../utils/response.js';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../config/constants.js';
 
@@ -21,6 +21,19 @@ type StudentRow = {
   batchYear: number;
   semester: number;
 };
+
+/** Brings every stored term up to date, e.g. after a rollover date or a change to the academic structure. */
+export async function resyncAllStudentSemesters() {
+  const rows = await db.select({ id: students.id, batchYear: students.batchYear, semester: students.semester }).from(students);
+  let changed = 0;
+  for (const row of rows) {
+    if (calculateSemester(row.batchYear) !== row.semester) {
+      await syncSemesterIfNeeded(row);
+      changed++;
+    }
+  }
+  return changed;
+}
 
 async function syncSemesterIfNeeded(row: StudentRow) {
   const current = calculateSemester(row.batchYear);
@@ -172,6 +185,10 @@ export async function createStudent(data: {
   guardianPhone?: string;
   address?: string;
   password?: string;
+  /** explicit class/level; otherwise derived from batchYear */
+  semester?: number;
+  /** the student chose their own password, so there is nothing to force them to change */
+  selfRegistered?: boolean;
 }) {
   const existing = await db.select().from(users).where(eq(users.email, data.email)).limit(1);
   if (existing.length) throw new AppError('Email already exists', 400);
@@ -197,10 +214,11 @@ export async function createStudent(data: {
       passwordHash,
       role: 'student',
       phone: data.phone,
+      mustChangePassword: !data.selfRegistered,
     })
     .returning();
 
-  const semester = calculateSemester(data.batchYear);
+  const semester = data.semester ?? calculateSemester(data.batchYear);
 
   const [student] = await db
     .insert(students)
@@ -216,8 +234,6 @@ export async function createStudent(data: {
       address: data.address,
     })
     .returning();
-
-  await sendWelcomeEmail(data.email, tempPassword);
 
   return { ...student, name: user.name, email: user.email };
 }

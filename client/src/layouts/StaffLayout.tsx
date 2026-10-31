@@ -4,12 +4,15 @@ import { useAppMode } from '@/hooks/useAppMode';
 import { LayoutGrid } from 'lucide-react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ClipboardCheck, Menu, X, Bell, LogOut } from 'lucide-react';
+import { Menu, X, Bell, LogOut } from 'lucide-react';
+import { BrandMark } from '@/components/shared/BrandMark';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import type { TeacherProfile } from '@/types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { termLabel } from '@/config/academic';
 
 interface StaffLayoutProps {
   basePath: '/admin' | '/teacher';
@@ -28,25 +31,29 @@ export function StaffLayout({ basePath, panelLabel }: StaffLayoutProps) {
     path: `${basePath}/${item.segment}`,
   }));
 
-  const currentNav = navItems.find((item) => location.pathname.startsWith(item.path));
+  // the import wizard lives under Students
+  const isActive = (item: { path: string; segment: string }) =>
+    location.pathname.startsWith(item.path) ||
+    (item.segment === 'students' && location.pathname.startsWith(`${basePath}/import`));
+  const currentNav = navItems.find(isActive);
 
   const scopeLabel =
     profile?.section && profile?.semester != null
-      ? `Semester ${profile.semester} · Section ${profile.section}`
+      ? `${termLabel()} ${profile.semester} · Section ${profile.section}`
       : profile?.department;
 
   return (
-    <div className="flex min-h-screen bg-background dark:bg-dark-bg">
+    <div className="flex min-h-screen">
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-surface transition-transform duration-200 dark:border-slate-700 dark:bg-dark-surface lg:relative lg:z-auto lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white/90 backdrop-blur-xl transition-transform duration-200 dark:border-white/10 dark:bg-dark-surface/90 lg:sticky lg:top-3 lg:z-auto lg:m-3 lg:h-[calc(100vh-1.5rem)] lg:translate-x-0 lg:rounded-2xl lg:border lg:shadow-[0_18px_50px_-32px_rgba(30,60,110,0.35)]',
           sidebarOpen
             ? 'translate-x-0'
             : '-translate-x-full pointer-events-none lg:pointer-events-auto'
         )}
       >
         <div className="flex h-16 items-center gap-2 border-b border-slate-200 px-6 dark:border-slate-700">
-          <ClipboardCheck className="h-7 w-7 text-primary" />
+          <BrandMark />
           <span className="font-display text-sm font-bold leading-snug">{APP_NAME}</span>
         </div>
         <nav className="flex-1 space-y-1 p-4">
@@ -62,16 +69,16 @@ export function StaffLayout({ basePath, panelLabel }: StaffLayoutProps) {
           )}
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = location.pathname.startsWith(item.path);
+            const active = isActive(item);
             return (
               <Link
                 key={item.path}
                 to={item.path}
                 onClick={() => setSidebarOpen(false)}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                  'flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors',
                   active
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-slate-900 font-semibold text-white dark:bg-white dark:text-slate-900'
                     : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                 )}
               >
@@ -88,14 +95,14 @@ export function StaffLayout({ basePath, panelLabel }: StaffLayoutProps) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-surface/80 px-4 backdrop-blur dark:border-slate-700 dark:bg-dark-surface/80 lg:px-6">
+        <header className="sticky top-3 z-30 mx-3 mt-3 flex h-14 items-center justify-between rounded-full border border-white/70 bg-white/80 shadow-[0_14px_40px_-26px_rgba(30,60,110,0.4)] backdrop-blur-xl dark:border-white/10 dark:bg-dark-surface/80 px-4 lg:mx-0 lg:mr-3 lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={() => setSidebarOpen(!sidebarOpen)}>
               {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">{panelLabel}</p>
-              <h1 className="truncate font-display text-sm font-semibold">{currentNav?.label || 'Dashboard'}</h1>
+              <h1 className="truncate font-display text-sm font-semibold">{location.pathname.startsWith(`${basePath}/import`) ? 'Import students' : currentNav?.label || 'Dashboard'}</h1>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -117,7 +124,8 @@ export function StaffLayout({ basePath, panelLabel }: StaffLayoutProps) {
                 )}
               </div>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => logout()}>
+            <ThemeToggle />
+            <Button variant="ghost" size="icon" aria-label="Sign out" onClick={() => logout()}>
               <LogOut className="h-5 w-5" />
             </Button>
           </div>

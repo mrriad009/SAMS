@@ -1,3 +1,4 @@
+import { OPEN_EMAIL_SETUP } from '@/components/shared/AccountSetupDialog';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DEPARTMENTS, SECTIONS } from '@/config/academic';
+import { DEPARTMENTS, SECTIONS, termLabel } from '@/config/academic';
 import { useAppConfig } from '@/hooks/useAppMode';
 import { AlertPreferencesCard } from '@/components/shared/AlertPreferencesCard';
 import { UserAvatar } from '@/components/shared/UserAvatar';
@@ -95,7 +96,7 @@ export default function StudentProfilePage() {
   return (
     <div className="min-w-0 space-y-6 max-w-2xl">
       <div>
-        <h2 className="font-display text-2xl font-bold">My Profile</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight">My Profile</h2>
         <p className="text-muted-foreground">Update your personal and academic information</p>
       </div>
 
@@ -119,9 +120,17 @@ export default function StudentProfilePage() {
             </label>
           </div>
           <div>
-            <p className="text-sm text-muted-foreground">{user?.email}</p>
-            {profile && (
-              <p className="text-sm font-mono mt-1 text-muted-foreground">ID: {profile.studentId}</p>
+            {profile && <p className="font-mono text-sm text-muted-foreground">ID: {profile.studentId}</p>}
+            {user?.emailVerifiedAt ? (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {user.contactEmail} · <span className="text-success">verified</span>{' '}
+                <button type="button" className="text-primary hover:underline" onClick={() => window.dispatchEvent(new Event(OPEN_EMAIL_SETUP))}>Change</button>
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">
+                No verified email. Alerts and password resets cannot reach you.{' '}
+                <button type="button" className="text-primary hover:underline" onClick={() => window.dispatchEvent(new Event(OPEN_EMAIL_SETUP))}>Verify now</button>
+              </p>
             )}
           </div>
         </CardContent>
@@ -205,7 +214,7 @@ export default function StudentProfilePage() {
           {profile && (
             <div className="grid grid-cols-2 gap-4 pt-2 text-sm border-t dark:border-slate-700">
               <div>
-                <p className="text-muted-foreground">Semester</p>
+                <p className="text-muted-foreground">{termLabel()}</p>
                 <p className="font-medium">{profile.semester}</p>
                 <p className="text-xs text-muted-foreground">Updates automatically from your batch year</p>
               </div>
@@ -253,7 +262,7 @@ export default function StudentProfilePage() {
         </CardContent>
       </Card>
 
-      <AlertPreferencesCard audience="student" />
+      <AlertPreferencesCard audience="student" defaultOpen={false} />
     </div>
   );
 }

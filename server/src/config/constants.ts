@@ -15,8 +15,6 @@ export const APP_MODES = ['general', 'advanced'] as const;
 export type AppMode = (typeof APP_MODES)[number];
 
 /** July (0-indexed) — start of batch academic year */
-export const BATCH_START_MONTH = 6;
-export const MAX_SEMESTER = 12;
 
 export type Department = (typeof DEPARTMENTS)[number];
 export type Section = (typeof SECTIONS)[number];

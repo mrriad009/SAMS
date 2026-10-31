@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { Plus, Search, Pencil, Trash2, Eye } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Eye, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminStudentsApi } from '@/services/endpoints';
 import type { Student } from '@/types';
@@ -13,7 +13,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CSE_DEPARTMENT, SECTIONS } from '@/config/academic';
+import { CSE_DEPARTMENT, SECTIONS, termLabel } from '@/config/academic';
 import { useReadOnlyStaff } from '@/hooks/useReadOnlyStaff';
 import { useStaffBasePath } from '@/hooks/useStaffBasePath';
 import { calculateSemester, getBatchYearOptions } from '@/lib/semester';
@@ -104,15 +104,22 @@ export default function StudentsPage() {
     <div className="min-w-0 space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-display text-2xl font-bold">Students</h2>
+          <h2 className="font-display text-3xl font-semibold">Students</h2>
           <p className="text-muted-foreground">
             {data?.meta?.total || 0} total students · click a row to view attendance profile
           </p>
         </div>
         {!readOnly && (
-          <Button size="sm" onClick={() => { setEditStudent(null); setShowModal(true); }}>
-            <Plus className="mr-1 h-4 w-4" />Add Student
-          </Button>
+          <div className="flex gap-2">
+            {basePath === '/admin' && (
+              <Button size="sm" variant="outline" onClick={() => navigate('/admin/import')}>
+                <Upload className="mr-1 h-4 w-4" />Import
+              </Button>
+            )}
+            <Button size="sm" onClick={() => { setEditStudent(null); setShowModal(true); }}>
+              <Plus className="mr-1 h-4 w-4" />Add Student
+            </Button>
+          </div>
         )}
       </div>
 
@@ -140,6 +147,12 @@ export default function StudentsPage() {
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i}><td colSpan={6} className="p-4"><Skeleton className="h-8" /></td></tr>
                   ))
+                ) : students.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-10 text-center text-sm text-muted-foreground">
+                      No students found. Students appear here once they register or are imported.
+                    </td>
+                  </tr>
                 ) : students.map((s: Student) => (
                   <tr
                     key={s.id}
@@ -222,8 +235,8 @@ export default function StudentsPage() {
                   </SelectField>
                 </div>
                 <div className="space-y-1">
-                  <Label>Semester</Label>
-                  <Input value={`Semester ${calculateSemester(form.batchYear)}`} readOnly className="bg-muted" />
+                  <Label>{termLabel()}</Label>
+                  <Input value={`${termLabel()} ${calculateSemester(form.batchYear)}`} readOnly className="bg-muted" />
                   <p className="text-xs text-muted-foreground">Auto from batch year</p>
                 </div>
               </div>

@@ -36,6 +36,8 @@ router.post('/logout', authenticate, authController.logout);
 router.post('/refresh-token', refreshLimiter, authController.refreshToken);
 router.get('/me', authenticate, authController.me);
 router.patch('/change-password', authenticate, authController.changePassword);
+router.post('/email/request-code', authenticate, authLimiter, authController.requestEmailCode);
+router.post('/email/verify', authenticate, authLimiter, authController.verifyEmailCode);
 router.post('/forgot-password', authLimiter, authController.forgotPassword);
 router.post('/reset-password', authLimiter, authController.resetPassword);
 

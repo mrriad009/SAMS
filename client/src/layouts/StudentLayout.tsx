@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { APP_NAME } from '@/config/app';
+import { APP_NAME, APP_SHORT_NAME } from '@/config/app';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -16,6 +16,8 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { InstallPrompt } from '@/components/shared/InstallPrompt';
+import { BrandMark } from '@/components/shared/BrandMark';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -42,15 +44,18 @@ const mobileMore = [navItems[2], navItems[3], navItems[4], navItems[7]];
 
 export function StudentLayout() {
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreActive = mobileMore.some((item) => location.pathname.startsWith(item.path));
+  const pageTitle = location.pathname.startsWith('/student/notifications')
+    ? 'Notifications'
+    : navItems.find((item) => location.pathname.startsWith(item.path))?.label ?? 'Home';
 
   return (
-    <div className="flex min-h-screen bg-background dark:bg-dark-bg">
-      <aside className="hidden w-56 flex-col border-r border-slate-200 bg-surface dark:border-slate-700 dark:bg-dark-surface lg:flex">
+    <div className="flex min-h-screen">
+      <aside className="hidden w-56 flex-col border-slate-200 bg-white/90 backdrop-blur-xl dark:border-white/10 dark:bg-dark-surface/90 lg:sticky lg:top-3 lg:m-3 lg:flex lg:h-[calc(100vh-1.5rem)] lg:rounded-2xl lg:border lg:shadow-[0_18px_50px_-32px_rgba(30,60,110,0.35)]">
         <div className="flex h-16 items-center gap-2 border-b border-slate-200 px-6 dark:border-slate-700">
-          <ClipboardCheck className="h-6 w-6 text-primary" />
+          <BrandMark />
           <span className="font-display text-sm font-bold leading-snug">{APP_NAME}</span>
         </div>
         <nav className="flex-1 space-y-1 p-4">
@@ -62,9 +67,9 @@ export function StudentLayout() {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                  'flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors',
                   active
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-slate-900 font-semibold text-white dark:bg-white dark:text-slate-900'
                     : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                 )}
               >
@@ -89,18 +94,26 @@ export function StudentLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-surface/80 px-4 backdrop-blur dark:border-slate-700 dark:bg-dark-surface/80">
-          <span className="min-w-0 max-w-[52vw] truncate font-display text-xs font-semibold leading-snug sm:max-w-none lg:hidden">
-            {APP_NAME}
-          </span>
+        <header className="sticky top-3 z-30 mx-3 mt-3 flex h-14 items-center justify-between gap-2 rounded-full border border-white/70 bg-white/80 shadow-[0_14px_40px_-26px_rgba(30,60,110,0.4)] backdrop-blur-xl dark:border-white/10 dark:bg-dark-surface/80 px-4 lg:mx-0 lg:mr-3">
+          <span className="min-w-0 truncate font-display text-base font-semibold lg:hidden">{APP_SHORT_NAME}</span>
+          <span className="hidden font-display text-lg font-semibold lg:block">{pageTitle}</span>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2 ml-auto">
             <InstallPrompt />
+            {user?.name && (
+              <span className="mr-1 hidden items-center gap-2 text-sm font-medium lg:flex">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                  {user.name.charAt(0)}
+                </span>
+                {user.name}
+              </span>
+            )}
             <Link to="/student/notifications" className="lg:hidden">
               <Button variant="ghost" size="icon">
                 <Bell className="h-5 w-5" />
               </Button>
             </Link>
-            <Button variant="ghost" size="icon" onClick={() => logout()}>
+            <ThemeToggle />
+            <Button variant="ghost" size="icon" aria-label="Sign out" onClick={() => logout()}>
               <LogOut className="h-5 w-5" />
             </Button>
           </div>

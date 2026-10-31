@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminCoursesApi } from '@/services/endpoints';
 import type { Course } from '@/types';
@@ -11,7 +11,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SEMESTERS, DEPARTMENTS } from '@/config/academic';
+import { SEMESTERS, DEPARTMENTS, termLabel } from '@/config/academic';
 import { useReadOnlyStaff } from '@/hooks/useReadOnlyStaff';
 
 export default function CoursesPage() {
@@ -20,6 +20,8 @@ export default function CoursesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editCourse, setEditCourse] = useState<Course | null>(null);
   const [form, setForm] = useState({ courseCode: '', courseName: '', department: 'Computer Science & Engineering', semester: 6 });
+  const [search, setSearch] = useState('');
+  const [semester, setSemester] = useState('');
 
   const { data: courses, isLoading } = useQuery({
     queryKey: ['courses'],
@@ -41,12 +43,21 @@ export default function CoursesPage() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['courses'] }); toast.success('Course deleted'); },
   });
 
+  const q = search.trim().toLowerCase();
+  const shown = (courses || []).filter(
+    (c: Course) =>
+      (!semester || String(c.semester) === semester) &&
+      (!q || c.courseCode.toLowerCase().includes(q) || c.courseName.toLowerCase().includes(q))
+  );
+
   return (
     <div className="min-w-0 space-y-6">
       <div className="page-header">
         <div>
-          <h2 className="font-display text-xl font-bold sm:text-2xl">Courses</h2>
-          <p className="text-sm text-muted-foreground sm:text-base">Manage semester courses</p>
+          <h2 className="font-display text-3xl font-semibold tracking-tight">Courses</h2>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            {isLoading ? 'Loading courses…' : `${shown.length} of ${courses?.length ?? 0} courses`}
+          </p>
         </div>
         {!readOnly && (
           <Button className="w-full sm:w-auto" onClick={() => { setEditCourse(null); setShowModal(true); }}>
@@ -56,11 +67,29 @@ export default function CoursesPage() {
         )}
       </div>
 
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Search by code or name" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <SelectField className="sm:w-48" value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Filter by semester">
+          <option value="">All semesters</option>
+          {SEMESTERS.map((s) => (
+            <option key={s} value={String(s)}>{termLabel()} {s}</option>
+          ))}
+        </SelectField>
+      </div>
+
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40" />)}</div>
       ) : (
+        shown.length === 0 ? (
+          <Card>
+            <CardContent className="py-12 text-center text-sm text-muted-foreground">No courses match these filters.</CardContent>
+          </Card>
+        ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(courses || []).map((c: Course) => (
+          {shown.map((c: Course) => (
             <Card key={c.id}>
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
@@ -88,6 +117,7 @@ export default function CoursesPage() {
             </Card>
           ))}
         </div>
+        )
       )}
 
       {showModal && !readOnly && (
@@ -117,14 +147,14 @@ export default function CoursesPage() {
                 </SelectField>
               </div>
               <div className="space-y-1">
-                <Label>Semester</Label>
+                <Label>{termLabel()}</Label>
                 <SelectField
                   value={String(form.semester)}
                   onChange={(e) => setForm({ ...form, semester: parseInt(e.target.value, 10) })}
                 >
                   {SEMESTERS.map((s) => (
                     <option key={s} value={s}>
-                      Semester {s}
+                      {termLabel()} {s}
                     </option>
                   ))}
                 </SelectField>

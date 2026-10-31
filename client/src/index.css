@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -10,11 +10,27 @@
   }
 
   body {
-    @apply bg-dark-bg text-slate-100 font-sans antialiased;
+    @apply bg-background text-slate-900 dark:bg-dark-bg dark:text-slate-100 font-sans antialiased;
+    /* the same sky wash the landing hero uses, fading into the page colour */
+    background-image: linear-gradient(180deg, #c9e0fa 0, #eef5ff 260px, transparent 560px);
+    background-repeat: no-repeat;
+  }
+
+  .dark body {
+    background-image: linear-gradient(180deg, #101c44 0, #0d1737 260px, transparent 560px);
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-display;
+    letter-spacing: -0.02em;
+  }
+
+  table thead th {
+    @apply bg-slate-50 text-xs font-semibold uppercase tracking-wide text-muted-foreground dark:bg-white/5;
+  }
+
+  table tbody tr {
+    @apply transition-colors hover:bg-slate-50 dark:hover:bg-white/5;
   }
 }
 
@@ -36,7 +52,7 @@
   }
 
   .select-field {
-    @apply h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-dark-surface;
+    @apply h-10 w-full rounded-xl border border-transparent bg-[#EEF3F8] px-3 text-sm dark:bg-white/10;
   }
 
   .chart-box {
@@ -59,3 +75,52 @@
     @apply text-danger;
   }
 }
+
+@property --ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes ang {
+  to { --ang: 360deg; }
+}
+
+/* thin light that travels around a card's edge */
+.glow-border::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--ang), transparent 0 55%, rgba(47, 107, 255, 0.9) 70%, #8d7bff 86%, transparent 98%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: ang 7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-border::before { animation: none; }
+}
+
+/* theme switch: the new theme is revealed by a growing circle, so the default cross-fade must be off */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+/* browsers without View Transitions fade colours instead */
+.theme-switching,
+.theme-switching * {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, fill 0.35s ease !important;
+}
+
+/* the light-mode muted grey and deep green are too dim on the navy dark theme */
+.dark .text-muted-foreground { color: #98a1b5; }
+.dark .text-primary { color: #5b8bff; }
+.dark .bg-muted { background-color: rgba(255, 255, 255, 0.06); }

@@ -36,8 +36,40 @@ export const users = pgTable('users', {
   role: userRoleEnum('role').notNull().default('student'),
   avatarUrl: text('avatar_url'),
   phone: varchar('phone', { length: 20 }),
+  /** True until the user replaces the first password (student ID) they were given */
+  mustChangePassword: boolean('must_change_password').notNull().default(false),
+  /** Real inbox the user proved they own; alerts and password resets go here, never to `email` (a login id) */
+  contactEmail: varchar('contact_email', { length: 255 }).unique(),
+  emailVerifiedAt: timestamp('email_verified_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const emailOtps = pgTable('email_otps', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  email: varchar('email', { length: 255 }).notNull(),
+  codeHash: text('code_hash').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/** Who did what, when. Not linked to users so the trail survives account deletion. */
+export const auditLogs = pgTable('audit_logs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  actorId: uuid('actor_id'),
+  actorName: varchar('actor_name', { length: 255 }),
+  actorRole: varchar('actor_role', { length: 20 }),
+  action: varchar('action', { length: 120 }).notNull(),
+  method: varchar('method', { length: 10 }),
+  path: varchar('path', { length: 255 }),
+  status: integer('status'),
+  ip: varchar('ip', { length: 64 }),
+  detail: text('detail'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
 export const students = pgTable('students', {
@@ -68,6 +100,8 @@ export const teachers = pgTable('teachers', {
   staffType: staffTypeEnum('staff_type').notNull().default('teacher'),
   semester: integer('semester'),
   section: varchar('section', { length: 10 }),
+  /** CR accounts only: the cohort's batch year, so the CR's semester moves with their students */
+  batchYear: integer('batch_year'),
 });
 
 export const courses = pgTable('courses', {

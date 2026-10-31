@@ -10,7 +10,7 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
     <select
       ref={ref}
       className={cn(
-        'flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-dark-surface',
+        'flex h-10 w-full rounded-xl border border-transparent bg-[#EEF3F8] px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 [&>option]:text-slate-900',
         className
       )}
       {...props}

@@ -38,7 +38,7 @@ export default function NotificationsPage() {
     <div className="min-w-0 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-display text-2xl font-bold">Notifications</h2>
+          <h2 className="font-display text-3xl font-semibold tracking-tight">Notifications</h2>
           <p className="text-muted-foreground">Stay updated on important alerts</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => markAllMutation.mutate()}>Mark all read</Button>

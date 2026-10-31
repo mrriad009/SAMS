@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { alertsApi, type AlertPreferences } from '@/services/endpoints';
@@ -25,7 +26,8 @@ function urlBase64ToUint8Array(base64String: string) {
   return output;
 }
 
-export function AlertPreferencesCard({ audience = 'staff' }: { audience?: 'staff' | 'student' }) {
+export function AlertPreferencesCard({ audience = 'staff', defaultOpen = true }: { audience?: 'staff' | 'student'; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [prefs, setPrefs] = useState<AlertPreferences>(DEFAULTS);
 
   useQuery({
@@ -74,9 +76,9 @@ export function AlertPreferencesCard({ audience = 'staff' }: { audience?: 'staff
   };
 
   const rows: Array<{ key: keyof AlertPreferences; label: string; hint: string }> = [
-    { key: 'emailEnabled', label: 'Email', hint: 'Weekly summaries and leave decisions. Needs a Resend API key to actually send.' },
-    { key: 'pushEnabled', label: 'Push', hint: 'Instant alerts on this phone after you allow notifications.' },
-    { key: 'smsEnabled', label: 'SMS', hint: 'Critical texts. Logged in development unless a Twilio account is configured.' },
+    { key: 'emailEnabled', label: 'Email', hint: 'Weekly summaries and leave decisions.' },
+    { key: 'pushEnabled', label: 'Push', hint: 'Instant alerts on this phone once you allow notifications.' },
+    { key: 'smsEnabled', label: 'SMS', hint: 'Short texts for critical alerts only.' },
     { key: 'lowAttendance', label: 'Low attendance', hint: 'Warnings when attendance drops below the threshold.' },
     { key: 'announcements', label: 'Announcements', hint: 'New notices from the department.' },
     { key: 'reminders', label: 'Class reminders', hint: 'Reminders about upcoming sessions.' },
@@ -85,17 +87,29 @@ export function AlertPreferencesCard({ audience = 'staff' }: { audience?: 'staff
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{audience === 'student' ? 'Your alerts' : 'Your staff alerts'}</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          {audience === 'student'
-            ? 'Turn on push to get a phone alert when you are marked present, absent, late, or excused, and when leave is decided.'
-            : 'These switches are for this staff account. Students get their own alerts, including when you save their attendance.'}
-        </p>
+      <CardHeader className="p-0">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="flex w-full items-start justify-between gap-4 rounded-2xl p-6 text-left"
+        >
+          <span>
+            <CardTitle>{audience === 'student' ? 'Your alerts' : 'Alert preferences'}</CardTitle>
+            <span className="mt-1.5 block text-sm text-muted-foreground">
+              {audience === 'student'
+                ? 'Choose which alerts you receive when you are marked and when leave is decided.'
+                : 'Choose which alerts this account receives. Students manage their own.'}
+            </span>
+          </span>
+          <ChevronDown className={`mt-1 h-5 w-5 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
       </CardHeader>
-      <CardContent className="space-y-3">
+      {open && (
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 md:grid-cols-2">
         {rows.map((row) => (
-          <label key={row.key} className="flex items-start gap-3 rounded-lg border p-3 dark:border-slate-700">
+          <label key={row.key} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-white/10">
             <input
               type="checkbox"
               className="mt-1 h-4 w-4"
@@ -108,6 +122,7 @@ export function AlertPreferencesCard({ audience = 'staff' }: { audience?: 'staff
             </span>
           </label>
         ))}
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => save.mutate()} disabled={save.isPending}>
             Save preferences
@@ -117,6 +132,7 @@ export function AlertPreferencesCard({ audience = 'staff' }: { audience?: 'staff
           </Button>
         </div>
       </CardContent>
+      )}
     </Card>
   );
 }

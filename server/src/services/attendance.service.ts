@@ -183,6 +183,41 @@ export async function updateAttendanceRecord(
   return updated;
 }
 
+/** Alerts the student and their section staff once, when a run of absences in one course reaches three. */
+async function alertIfThirdAbsenceInARow(
+  studentDbId: string,
+  student: { userId: string; studentId: string; department: string; section: string; semester: number },
+  session: { courseId: string; courseCode: string }
+) {
+  const recent = await db
+    .select({ status: attendance.status })
+    .from(attendance)
+    .innerJoin(classSessions, eq(attendance.sessionId, classSessions.id))
+    .where(and(eq(attendance.studentId, studentDbId), eq(classSessions.courseId, session.courseId)))
+    .orderBy(desc(classSessions.date), desc(classSessions.startTime))
+    .limit(4);
+  const firstNotAbsent = recent.findIndex((r) => r.status !== 'absent');
+  const run = firstNotAbsent === -1 ? recent.length : firstNotAbsent;
+  if (run !== 3) return;
+
+  const { dispatchAlert, staffForStudent } = await import('./alert.service.js');
+  const { createNotification } = await import('./notification.service.js');
+  await dispatchAlert(student.userId, {
+    title: `3 ${session.courseCode} classes missed in a row`,
+    message: `You have been marked absent for the last 3 ${session.courseCode} classes. If something is keeping you away, talk to your teacher or apply for leave.`,
+    type: 'low_attendance',
+    referenceType: 'attendance',
+  });
+  for (const id of await staffForStudent(student)) {
+    await createNotification(id, {
+      title: 'Student missed 3 classes in a row',
+      message: `${student.studentId} (Section ${student.section}) has missed the last 3 ${session.courseCode} classes.`,
+      type: 'low_attendance',
+      referenceType: 'attendance',
+    });
+  }
+}
+
 async function notifyMarkedStudents(
   sessionId: string,
   changes: Array<{ studentId: string; status: 'present' | 'absent' | 'late' | 'excused' }>
@@ -190,6 +225,7 @@ async function notifyMarkedStudents(
   const [session] = await db
     .select({
       date: classSessions.date,
+      courseId: courses.id,
       courseCode: courses.courseCode,
     })
     .from(classSessions)
@@ -202,11 +238,23 @@ async function notifyMarkedStudents(
 
   for (const change of changes) {
     const [student] = await db
-      .select({ userId: students.userId })
+      .select({
+        userId: students.userId,
+        studentId: students.studentId,
+        department: students.department,
+        section: students.section,
+        semester: students.semester,
+      })
       .from(students)
       .where(eq(students.id, change.studentId))
       .limit(1);
     if (!student) continue;
+
+    if (change.status === 'absent') {
+      await alertIfThirdAbsenceInARow(change.studentId, student, session).catch((error) =>
+        console.error('Consecutive absence alert failed:', error)
+      );
+    }
 
     const title = change.status === 'present' ? 'Marked present' : 'Attendance updated';
     const message = `You are marked ${labels[change.status]} for ${session.courseCode} on ${session.date}.`;
@@ -280,7 +328,7 @@ export async function getStudentAttendanceSummaryByDbId(studentDbId: string) {
       courseId: courses.id,
       courseCode: courses.courseCode,
       courseName: courses.courseName,
-      total: sql<number>`count(${attendance.id})::int`,
+      total: sql<number>`count(case when ${attendance.status} <> 'excused' then 1 end)::int`,
       present: sql<number>`count(case when ${attendance.status} in ('present', 'late') then 1 end)::int`,
     })
     .from(studentCourses)
@@ -343,7 +391,7 @@ export async function getAttendanceTrend(days = 30, scope?: AttendanceScopeFilte
     return db
       .select({
         date: classSessions.date,
-        total: sql<number>`count(${attendance.id})::int`,
+        total: sql<number>`count(case when ${attendance.status} <> 'excused' then 1 end)::int`,
         present: sql<number>`count(case when ${attendance.status} in ('present', 'late') then 1 end)::int`,
       })
       .from(classSessions)
@@ -357,7 +405,7 @@ export async function getAttendanceTrend(days = 30, scope?: AttendanceScopeFilte
   return db
     .select({
       date: classSessions.date,
-      total: sql<number>`count(${attendance.id})::int`,
+      total: sql<number>`count(case when ${attendance.status} <> 'excused' then 1 end)::int`,
       present: sql<number>`count(case when ${attendance.status} in ('present', 'late') then 1 end)::int`,
     })
     .from(classSessions)
@@ -375,36 +423,26 @@ export async function getLowAttendanceStudents(threshold?: number, scope?: Atten
   if (scope?.semester != null) studentConditions.push(eq(students.semester, scope.semester));
   if (scope?.section) studentConditions.push(eq(students.section, scope.section));
 
-  const allStudents = await db
+  const rows = await db
     .select({
       id: students.id,
+      userId: students.userId,
       studentId: students.studentId,
       name: users.name,
       department: students.department,
       section: students.section,
+      total: sql<number>`count(case when ${attendance.status} <> 'excused' then 1 end)::int`,
+      present: sql<number>`count(case when ${attendance.status} in ('present', 'late') then 1 end)::int`,
     })
     .from(students)
     .innerJoin(users, eq(students.userId, users.id))
-    .where(studentConditions.length ? and(...studentConditions) : undefined);
+    .innerJoin(attendance, eq(attendance.studentId, students.id))
+    .where(studentConditions.length ? and(...studentConditions) : undefined)
+    .groupBy(students.id, users.name);
 
-  const defaulters = [];
-
-  for (const student of allStudents) {
-    const [stats] = await db
-      .select({
-        total: sql<number>`count(${attendance.id})::int`,
-        present: sql<number>`count(case when ${attendance.status} in ('present', 'late') then 1 end)::int`,
-      })
-      .from(attendance)
-      .where(eq(attendance.studentId, student.id));
-
-    if (stats && stats.total > 0) {
-      const pct = (stats.present / stats.total) * 100;
-      if (pct < thresh) {
-        defaulters.push({ ...student, percentage: Math.round(pct), total: stats.total, present: stats.present });
-      }
-    }
-  }
+  const defaulters = rows
+    .filter((r) => r.total > 0 && (r.present / r.total) * 100 < thresh)
+    .map(({ total, present, ...student }) => ({ ...student, percentage: Math.round((present / total) * 100), total, present }));
 
   return defaulters.sort((a, b) => a.studentId.localeCompare(b.studentId, undefined, { numeric: true }));
 }

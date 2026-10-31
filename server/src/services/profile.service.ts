@@ -95,6 +95,7 @@ export async function registerStudentAccount(data: {
     section: data.section.trim(),
     phone: data.phone?.trim() || undefined,
     batchYear: data.batchYear,
+    selfRegistered: true,
   });
   return student;
 }

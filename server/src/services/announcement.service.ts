@@ -101,6 +101,12 @@ export async function createAnnouncement(data: {
       referenceId: announcement.id,
       referenceType: 'announcement',
     });
+    const { deliverInBackground } = await import('./alert.service.js');
+    deliverInBackground(targetUserIds, {
+      title: `New notice: ${data.title}`,
+      message: data.content.length > 400 ? `${data.content.slice(0, 400)}…` : data.content,
+      type: 'announcement',
+    });
   }
 
   return announcement;

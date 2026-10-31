@@ -21,17 +21,28 @@ export async function listRoutine(req: Request, res: Response) {
 }
 
 export async function createSlot(req: Request, res: Response) {
+  await routineService.assertCanEditSlot(req.user!, req.body);
   const slot = await routineService.createRoutineSlot(req.body);
   return sendSuccess(res, slot, 'Routine slot created', 201);
 }
 
 export async function updateSlot(req: Request, res: Response) {
-  const slot = await routineService.updateRoutineSlot(paramId(req.params.id), req.body);
+  const id = paramId(req.params.id);
+  const existing = await routineService.getRoutineSlot(id);
+  // the slot must be in scope now, and still be in scope after the change
+  await routineService.assertCanEditSlot(req.user!, existing);
+  await routineService.assertCanEditSlot(req.user!, {
+    courseId: req.body.courseId ?? existing.courseId,
+    section: req.body.section ?? existing.section,
+  });
+  const slot = await routineService.updateRoutineSlot(id, req.body);
   return sendSuccess(res, slot, 'Routine slot updated');
 }
 
 export async function deleteSlot(req: Request, res: Response) {
-  await routineService.deleteRoutineSlot(paramId(req.params.id));
+  const id = paramId(req.params.id);
+  await routineService.assertCanEditSlot(req.user!, await routineService.getRoutineSlot(id));
+  await routineService.deleteRoutineSlot(id);
   return sendSuccess(res, null, 'Routine slot deleted');
 }
 
@@ -39,6 +50,15 @@ export async function importRoutineSlots(req: Request, res: Response) {
   const slots = req.body.slots;
   if (!Array.isArray(slots) || slots.length === 0) {
     return sendError(res, 'No routine slots to import', 400);
+  }
+
+  if (req.user!.role !== 'admin') {
+    // a class representative's slots always belong to their own section, and must pass the same checks as one slot
+    const { section } = await getStaffScope(req.user!.userId);
+    for (const slot of slots) {
+      slot.section = section;
+      await routineService.assertCanEditSlot(req.user!, slot);
+    }
   }
 
   const result = await routineService.bulkImportRoutineSlots(slots);

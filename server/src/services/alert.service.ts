@@ -2,9 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import webpush from 'web-push';
 import { eq } from 'drizzle-orm';
+import { env } from '../config/env.js';
 import { db } from '../config/db.js';
-import { notificationPreferences, pushSubscriptions, students, users } from '../models/schema.js';
-import { sendEmail } from '../utils/mailer.js';
+import { notificationPreferences, pushSubscriptions, students, teachers, users } from '../models/schema.js';
+import { emailLayout, sendEmail } from '../utils/mailer.js';
 import { sendSms } from '../utils/sms.js';
 import { createNotification } from './notification.service.js';
 import { getLowAttendanceStudents } from './attendance.service.js';
@@ -186,24 +187,67 @@ async function sendPush(userId: string, title: string, message: string) {
   return sent;
 }
 
+type AlertContent = { title: string; message: string; type: AlertType; action?: { label: string; url: string } };
+
+/** Email, SMS and push for one person, following their channel and topic choices. In-app notices are separate. */
+export async function deliverExternal(userId: string, data: AlertContent) {
+  const prefs = await getPreferences(userId);
+  if (!allowsTopic(prefs, data.type)) return { email: false, sms: false, push: false };
+
+  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  // login ids like 123@gmail.com are not real inboxes: only a verified contact email gets mail
+  const email = user?.contactEmail && user.emailVerifiedAt && prefs.emailEnabled
+    ? await sendEmail(
+        user.contactEmail,
+        data.title,
+        emailLayout({ title: data.title, body: [data.message], action: data.action ?? { label: 'Open SAMS', url: env.clientUrl } })
+      )
+    : false;
+  const sms = user?.phone && prefs.smsEnabled ? await sendSms(user.phone, `${data.title}: ${data.message}`) : false;
+  const push = prefs.pushEnabled ? await sendPush(userId, data.title, data.message) : false;
+  return { email, sms, push };
+}
+
+/** Sends to many people without making the request wait on mail servers. */
+export function deliverInBackground(userIds: string[], data: AlertContent) {
+  void (async () => {
+    for (const id of userIds) {
+      try {
+        await deliverExternal(id, data);
+      } catch (error) {
+        console.error('Alert delivery failed:', error);
+      }
+    }
+  })();
+}
+
 export async function dispatchAlert(
   userId: string,
   data: { title: string; message: string; type: AlertType; referenceId?: string; referenceType?: string }
 ) {
   await createNotification(userId, data);
+  return { inApp: true, ...(await deliverExternal(userId, data)) };
+}
+
+/** Staff who look after a student's section (its CR or section teacher); admins when nobody is assigned. */
+export async function staffForStudent(student: { department: string; section: string; semester: number }) {
+  const staff = await db
+    .select({ userId: teachers.userId, section: teachers.section, semester: teachers.semester })
+    .from(teachers)
+    .where(eq(teachers.department, student.department));
+  const matching = staff
+    .filter((t) => t.section === student.section && (t.semester == null || t.semester === student.semester))
+    .map((t) => t.userId);
+  if (matching.length) return matching;
+  const admins = await db.select({ id: users.id }).from(users).where(eq(users.role, 'admin'));
+  return admins.map((a) => a.id);
+}
+
+/** In-app plus push only: reminders are frequent, so they never go out by email or SMS. */
+export async function remind(userId: string, data: { title: string; message: string; referenceId?: string }) {
+  await createNotification(userId, { ...data, type: 'session_reminder', referenceType: 'routine' });
   const prefs = await getPreferences(userId);
-  if (!allowsTopic(prefs, data.type)) {
-    return { inApp: true, email: false, sms: false, push: false };
-  }
-
-  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  const email = user && prefs.emailEnabled
-    ? await sendEmail(user.email, data.title, `<p>${escapeHtml(data.message)}</p>`)
-    : false;
-  const sms = user?.phone && prefs.smsEnabled ? await sendSms(user.phone, `${data.title}: ${data.message}`) : false;
-  const push = prefs.pushEnabled ? await sendPush(userId, data.title, data.message) : false;
-
-  return { inApp: true, email, sms, push };
+  if (prefs.reminders && prefs.pushEnabled) await sendPush(userId, data.title, data.message);
 }
 
 /** In-app plus phone push. Skips email so a full class save does not wait on mail. */
@@ -233,15 +277,12 @@ export async function sendWeeklyDefaulterAlerts(scope?: {
   let emailed = 0;
   let notified = 0;
 
-  for (const student of defaulters) {
-    const [row] = await db
-      .select({ userId: students.userId, email: users.email, phone: users.phone })
-      .from(students)
-      .innerJoin(users, eq(students.userId, users.id))
-      .where(eq(students.id, student.id))
-      .limit(1);
-    if (!row) continue;
+  const contacts = new Map(
+    (await db.select({ id: users.id, email: users.contactEmail, verified: users.emailVerifiedAt, phone: users.phone }).from(users)).map((u) => [u.id, u])
+  );
 
+  for (const student of defaulters) {
+    const row = { userId: student.userId, email: contacts.get(student.userId)?.verified ? contacts.get(student.userId)?.email : null, phone: contacts.get(student.userId)?.phone };
     const message = `${student.name} (${student.studentId}) is at ${student.percentage}% attendance, below the ${threshold}% threshold.`;
     await createNotification(row.userId, {
       title: 'Weekly attendance summary',
@@ -252,7 +293,7 @@ export async function sendWeeklyDefaulterAlerts(scope?: {
 
     const prefs = await getPreferences(row.userId);
     if (!prefs.lowAttendance) continue;
-    if (prefs.emailEnabled) {
+    if (prefs.emailEnabled && row.email) {
       const ok = await sendEmail(row.email, 'Weekly attendance summary', `<p>${escapeHtml(message)}</p>`);
       if (ok) emailed += 1;
     }

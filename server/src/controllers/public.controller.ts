@@ -30,5 +30,9 @@ export async function getAppConfig(_req: Request, res: Response) {
     currentSemester: parseInt(settings.current_semester || '8', 10),
     attendanceThreshold: parseInt(settings.attendance_threshold || '75', 10),
     academicYear: settings.academic_year,
+    termLabel: settings.term_label || 'Semester',
+    termCount: parseInt(settings.term_count || '8', 10),
+    termMonths: parseInt(settings.term_months || '6', 10),
+    termStartMonth: parseInt(settings.term_start_month || '7', 10),
   });
 }

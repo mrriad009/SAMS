@@ -81,7 +81,7 @@ export default function LeavePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="font-display text-xl font-bold sm:text-2xl">Leave request</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Leave request</h1>
         <p className="text-sm text-muted-foreground">
           Apply for leave. If staff approve it, those classes are marked excused.
         </p>
@@ -113,7 +113,7 @@ export default function LeavePage() {
                     onChange={() => toggleCourse(course.id)}
                   />
                   <span>
-                    {course.courseCode} · {course.courseName}
+                    {course.courseCode}{course.courseName !== course.courseCode && ` · ${course.courseName}`}
                   </span>
                 </label>
               ))}

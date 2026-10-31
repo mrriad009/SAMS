@@ -5,7 +5,23 @@ export const DEPARTMENTS = [CSE_DEPARTMENT] as const;
 
 export const SECTIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 
-export const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+/** Terms of the program (Semester 1–8, Year 1–2, Class 1–10…). Filled from the server's academic structure. */
+export const SEMESTERS: number[] = [1, 2, 3, 4, 5, 6, 7, 8];
+
+const structure = { label: 'Semester', count: 8, months: 6, startMonth: 6 };
+
+/** "Semester", "Year" or "Class", as configured by the institution */
+export const termLabel = () => structure.label;
+export const termStructure = () => structure;
+
+/** Called whenever /public/config loads; keeps SEMESTERS and the label in step with the server. */
+export function applyAcademicConfig(config: { termLabel?: string; termCount?: number; termMonths?: number; termStartMonth?: number }) {
+  if (config.termLabel) structure.label = config.termLabel;
+  if (config.termCount) structure.count = config.termCount;
+  if (config.termMonths) structure.months = config.termMonths;
+  if (config.termStartMonth) structure.startMonth = config.termStartMonth - 1;
+  SEMESTERS.splice(0, SEMESTERS.length, ...Array.from({ length: structure.count }, (_, i) => i + 1));
+}
 
 /** ISO-style: 1=Mon … 7=Sun. Ordered Sat-first for typical university routines. */
 export const WEEK_DAYS = [

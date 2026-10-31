@@ -9,6 +9,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useReadOnlyStaff } from '@/hooks/useReadOnlyStaff';
+import { cn } from '@/lib/utils';
+
+const TERM_KEYS = ['term_label', 'term_count', 'term_months', 'term_start_month'] as const;
+
+const PRESETS = [
+  { id: 'university', name: 'University', hint: '8 semesters, 6 months each', values: { term_label: 'Semester', term_count: '8', term_months: '6', term_start_month: '7' } },
+  { id: 'college', name: 'College', hint: '2 years, 12 months each', values: { term_label: 'Year', term_count: '2', term_months: '12', term_start_month: '7' } },
+  { id: 'school', name: 'School', hint: 'Class 1–10, one per year', values: { term_label: 'Class', term_count: '10', term_months: '12', term_start_month: '1' } },
+] as const;
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export default function SettingsPage() {
   const readOnly = useReadOnlyStaff();
@@ -60,6 +71,20 @@ export default function SettingsPage() {
     onSuccess: () => toast.success('Profile updated'),
   });
 
+  const saveStructure = useMutation({
+    mutationFn: () => adminReportsApi.updateSettings(Object.fromEntries(TERM_KEYS.map((k) => [k, settings[k] ?? '']))),
+    onSuccess: () => {
+      toast.success('Academic structure saved. Every student’s current term was recalculated.');
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      queryClient.invalidateQueries({ queryKey: ['app-config'] });
+    },
+    onError: (error: { response?: { data?: { message?: string } } }) => {
+      toast.error(error.response?.data?.message || 'Could not save the academic structure');
+    },
+  });
+
+  const activePreset = PRESETS.find((p) => TERM_KEYS.every((k) => (settings[k] ?? '') === p.values[k]))?.id;
+
   const changePassword = async () => {
     try {
       await authApi.changePassword(passwords.current, passwords.newPass);
@@ -71,11 +96,75 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-w-0 space-y-6 max-w-2xl">
+    <div className="min-w-0 space-y-6 max-w-3xl">
       <div>
-        <h2 className="font-display text-2xl font-bold">Settings</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight">Settings</h2>
         <p className="text-muted-foreground">{readOnly ? 'View-only system configuration' : 'System configuration and profile'}</p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Academic structure</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            How your institution counts terms. Students move to the next term automatically from their batch year.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={readOnly}
+                onClick={() => setSettings({ ...settings, ...p.values })}
+                className={cn(
+                  'rounded-xl border p-4 text-left transition-colors disabled:cursor-not-allowed',
+                  activePreset === p.id
+                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                    : 'border-slate-200 hover:border-primary/50 dark:border-white/10'
+                )}
+              >
+                <span className="block font-semibold">{p.name}</span>
+                <span className="text-xs text-muted-foreground">{p.hint}</span>
+              </button>
+            ))}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="term_label">Term name</Label>
+              <Input id="term_label" readOnly={readOnly} placeholder="Semester" value={settings.term_label ?? ''} onChange={(e) => setSettings({ ...settings, term_label: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="term_count">Number of terms</Label>
+              <Input id="term_count" type="number" min={1} max={20} readOnly={readOnly} value={settings.term_count ?? ''} onChange={(e) => setSettings({ ...settings, term_count: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="term_months">Each term lasts</Label>
+              <select id="term_months" className="select-field" disabled={readOnly} value={settings.term_months ?? '6'} onChange={(e) => setSettings({ ...settings, term_months: e.target.value })}>
+                {['3', '4', '6', '12'].map((m) => (
+                  <option key={m} value={m}>{m} months</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="term_start_month">New batches start in</Label>
+              <select id="term_start_month" className="select-field" disabled={readOnly} value={settings.term_start_month ?? '7'} onChange={(e) => setSettings({ ...settings, term_start_month: e.target.value })}>
+                {MONTHS.map((m, i) => (
+                  <option key={m} value={String(i + 1)}>{m}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {!readOnly && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button onClick={() => saveStructure.mutate()} disabled={saveStructure.isPending}>
+                {saveStructure.isPending ? 'Saving…' : 'Save structure'}
+              </Button>
+              <span className="text-xs text-muted-foreground">Saving recalculates every student’s and class representative’s current term.</span>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>System Settings</CardTitle></CardHeader>
@@ -87,10 +176,6 @@ export default function SettingsPage() {
           <div className="space-y-1">
             <Label>Academic Year</Label>
             <Input readOnly={readOnly} value={settings.academic_year || ''} onChange={(e) => setSettings({ ...settings, academic_year: e.target.value })} />
-          </div>
-          <div className="space-y-1">
-            <Label>Current Semester</Label>
-            <Input type="number" readOnly={readOnly} value={settings.current_semester || ''} onChange={(e) => setSettings({ ...settings, current_semester: e.target.value })} />
           </div>
           <div className="space-y-1">
             <Label>App mode</Label>
@@ -107,7 +192,19 @@ export default function SettingsPage() {
               General mode opens the simplified attendance screen after login. Advanced shows all features.
             </p>
           </div>
-          {!readOnly && <Button onClick={() => updateSettingsMutation.mutate(settings)}>Save Settings</Button>}
+          {!readOnly && (
+            <Button
+              onClick={() =>
+                updateSettingsMutation.mutate({
+                  attendance_threshold: settings.attendance_threshold ?? '75',
+                  academic_year: settings.academic_year ?? '',
+                  app_mode: settings.app_mode === 'advanced' ? 'advanced' : 'general',
+                })
+              }
+            >
+              Save settings
+            </Button>
+          )}
         </CardContent>
       </Card>
 

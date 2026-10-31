@@ -1,16 +1,15 @@
-/** July (0-indexed) — keep in sync with server/src/config/constants.ts */
-const BATCH_START_MONTH = 6;
-const MAX_SEMESTER = 12;
+import { termStructure } from '@/config/academic';
 
-/** Semester advances every 6 months from 1 July of the batch year. */
+/** Mirrors server/src/utils/semester.ts, using the structure loaded from /public/config. */
 export function calculateSemester(batchYear: number, date = new Date()): number {
-  const start = new Date(batchYear, BATCH_START_MONTH, 1);
+  const s = termStructure();
+  const start = new Date(batchYear, s.startMonth, 1);
   if (date < start) return 1;
 
   const months =
     (date.getFullYear() - start.getFullYear()) * 12 + (date.getMonth() - start.getMonth());
-  const semester = Math.floor(months / 6) + 1;
-  return Math.min(Math.max(semester, 1), MAX_SEMESTER);
+  const term = Math.floor(months / s.months) + 1;
+  return Math.min(Math.max(term, 1), s.count);
 }
 
 export function getBatchYearOptions(): number[] {

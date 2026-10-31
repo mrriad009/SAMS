@@ -28,11 +28,11 @@ export default function StudentAttendancePage() {
   return (
     <div className="min-w-0 space-y-6">
       <div>
-        <h2 className="font-display text-2xl font-bold">My Attendance</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight">My Attendance</h2>
         <p className="text-muted-foreground">Track your class attendance records</p>
       </div>
 
-      <AlertPreferencesCard audience="student" />
+      <AlertPreferencesCard audience="student" defaultOpen={false} />
 
       {summary?.overall?.belowThreshold && (
         <div className="flex items-center gap-3 rounded-lg border border-warning/30 bg-warning/10 p-4">

@@ -1,30 +1,31 @@
-import { APP_NAME } from '@/config/app';
 import { Link, Outlet } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ClipboardCheck } from 'lucide-react';
-import { StudentSearchBar } from '@/components/shared/StudentSearchBar';
+import { APP_NAME } from '@/config/app';
+import { BrandMark } from '@/components/shared/BrandMark';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { SkyBackdrop } from '@/components/auth/SkyBackdrop';
 
+// Layout for forgot/reset password: the same sky backdrop as sign in, with the page's own card in the middle.
 export function AuthLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-background dark:bg-dark-bg">
-      <header className="border-b border-slate-200 p-4 dark:border-slate-700">
-        <Link to="/login" className="mx-auto flex w-full max-w-md items-center justify-center gap-2">
-          <ClipboardCheck className="h-8 w-8 text-primary" />
-          <span className="font-display text-base font-bold leading-snug">{APP_NAME}</span>
+    <SkyBackdrop>
+      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between p-4 sm:p-6">
+        <Link to="/" className="flex items-center gap-2.5">
+          <BrandMark className="h-8 w-8" />
+          <span className="font-display text-lg font-semibold">{APP_NAME}</span>
         </Link>
+        <ThemeToggle />
       </header>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-        <StudentSearchBar />
-        <div className="flex flex-1 flex-col items-center justify-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="w-full"
-          >
-            <Outlet />
-          </motion.div>
-        </div>
+      <main className="relative flex flex-1 items-start justify-center px-4 pb-12 pt-4 sm:items-center sm:pt-0">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
+          <Outlet />
+          <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-300">
+            <Link to="/login" className="font-semibold text-slate-900 hover:underline dark:text-white">
+              Back to sign in
+            </Link>
+          </p>
+        </motion.div>
       </main>
-    </div>
+    </SkyBackdrop>
   );
 }

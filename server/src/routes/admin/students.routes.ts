@@ -12,6 +12,7 @@ router.get('/:id/profile', requireRole('admin', 'teacher'), studentController.ge
 router.get('/:id', requireRole('admin', 'teacher'), studentController.getStudent);
 router.post('/', requireAdmin, studentController.createStudent);
 router.patch('/:id', requireAdmin, studentController.updateStudent);
+router.post('/:id/reset-password', requireAdmin, studentController.resetStudentPassword);
 router.delete('/:id', requireAdmin, studentController.deleteStudent);
 
 export default router;

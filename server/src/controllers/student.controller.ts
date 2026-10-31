@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { resetToDefaultPassword } from '../services/auth.service.js';
 import * as studentService from '../services/student.service.js';
 import { getPublicStudentProfile } from '../services/public.service.js';
 import { getStaffScope, studentMatchesScope } from '../services/teacher.service.js';
@@ -73,6 +74,12 @@ export async function createStudent(req: Request, res: Response) {
 export async function updateStudent(req: Request, res: Response) {
   const student = await studentService.updateStudent(paramId(req.params.id), req.body);
   return sendSuccess(res, student, 'Student updated');
+}
+
+export async function resetStudentPassword(req: Request, res: Response) {
+  const student = await resolveStudent(paramId(req.params.id));
+  await resetToDefaultPassword(student.userId, student.studentId);
+  return sendSuccess(res, null, 'Password reset. The student signs in with their ID and picks a new password.');
 }
 
 export async function deleteStudent(req: Request, res: Response) {

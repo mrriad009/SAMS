@@ -118,7 +118,7 @@ export default function CheckInPage() {
   if (phase === 'present') {
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-2 text-center">
-        <div className="flex w-full flex-col items-center rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-6 py-10">
+        <div className="flex w-full flex-col items-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-6 py-10">
           <CheckCircle2 className="h-16 w-16 text-emerald-400" />
           <p className="mt-4 font-display text-2xl font-bold text-emerald-300">You're present</p>
           <p className="mt-2 text-sm text-emerald-100/80">
@@ -144,7 +144,7 @@ export default function CheckInPage() {
   if (phase === 'failed') {
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-2 text-center">
-        <div className="flex w-full flex-col items-center rounded-2xl border border-red-500/40 bg-red-500/10 px-6 py-10">
+        <div className="flex w-full flex-col items-center rounded-lg border border-red-500/40 bg-red-500/10 px-6 py-10">
           <XCircle className="h-16 w-16 text-red-400" />
           <p className="mt-4 font-display text-2xl font-bold text-red-300">Not checked in</p>
           <p className="mt-2 text-sm text-red-100/80">{message}</p>
@@ -159,13 +159,13 @@ export default function CheckInPage() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div>
-        <h1 className="font-display text-xl font-bold">Scan attendance</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Scan attendance</h1>
         <p className="text-sm text-muted-foreground">
           Point the camera at the class code. A green screen means you are present.
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-950">
+      <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-950">
         <div className="flex items-center gap-2 px-4 py-3 text-sm text-slate-300">
           {phase === 'working' ? (
             <>

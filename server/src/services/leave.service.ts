@@ -107,7 +107,26 @@ export async function createLeaveRequest(
     courseIds.map((courseId) => ({ leaveRequestId: request.id, courseId }))
   );
 
+  void notifyStaffOfLeave(student, request).catch((error) => console.error('Leave notice failed:', error));
+
   return { ...request, courses: courseIds };
+}
+
+async function notifyStaffOfLeave(
+  student: { userId: string; studentId: string; department: string; section: string; semester: number },
+  request: { id: string; dateFrom: string; dateTo: string; reason: string }
+) {
+  const { staffForStudent, deliverInBackground } = await import('./alert.service.js');
+  const { createNotification } = await import('./notification.service.js');
+  const [user] = await db.select({ name: users.name }).from(users).where(eq(users.id, student.userId)).limit(1);
+  const days = request.dateFrom === request.dateTo ? request.dateFrom : `${request.dateFrom} to ${request.dateTo}`;
+  const title = 'New leave request';
+  const message = `${user?.name ?? 'A student'} (${student.studentId}, Section ${student.section}) asked for leave on ${days}: ${request.reason}`;
+  const staff = await staffForStudent(student);
+  for (const id of staff) {
+    await createNotification(id, { title, message, type: 'leave_update', referenceId: request.id, referenceType: 'leave' });
+  }
+  deliverInBackground(staff, { title, message, type: 'leave_update' });
 }
 
 export async function listLeaveInbox(

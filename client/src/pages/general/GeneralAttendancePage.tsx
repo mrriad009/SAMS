@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Lock, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Info, Lock } from 'lucide-react';
 import { SessionQrPanel } from '@/components/attendance/SessionQrPanel';
 import { AlertPreferencesCard } from '@/components/shared/AlertPreferencesCard';
 import { SyncStatus } from '@/components/shared/SyncStatus';
@@ -13,7 +13,7 @@ import {
   SECTIONS,
   SEMESTERS,
   studentIdSuffix,
-  formatCourseOption,
+  termLabel,
 } from '@/config/academic';
 import { useAppConfig } from '@/hooks/useAppMode';
 import { useStaffPermissions } from '@/hooks/useStaffPermissions';
@@ -23,14 +23,21 @@ import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import {
-  buildAttendanceCalendarStrip,
-  formatMonthYear,
-  formatStripLabel,
-  isFutureDate,
-  isPastDate,
-  isToday,
-} from '@/lib/calendar-strip';
+import { formatMonthYear, formatStripLabel, isPastDate, isToday, toDateKey } from '@/lib/calendar-strip';
+
+/** the date `days` away from `key` (YYYY-MM-DD) */
+function shiftDay(key: string, days: number) {
+  const d = new Date(`${key}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return toDateKey(d);
+}
+
+const STATUS_STYLE: Record<AttendanceStatus, { label: string; tile: string; dot: string }> = {
+  present: { label: 'Present', tile: 'border-success/50 bg-success/10', dot: 'bg-success' },
+  late: { label: 'Late', tile: 'border-warning/50 bg-warning/10', dot: 'bg-warning' },
+  excused: { label: 'Excused', tile: 'border-sky-500/50 bg-sky-500/10', dot: 'bg-sky-500' },
+  absent: { label: 'Absent', tile: 'border-slate-200 bg-surface dark:border-white/10 dark:bg-dark-surface', dot: 'bg-danger' },
+};
 
 export default function GeneralAttendancePage() {
   const queryClient = useQueryClient();
@@ -47,7 +54,6 @@ export default function GeneralAttendancePage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [records, setRecords] = useState<Record<string, AttendanceStatus>>({});
   const serverStatus = useRef<Record<string, AttendanceStatus>>({});
-  const calendarRef = useRef<HTMLDivElement>(null);
   const defaultsApplied = useRef(false);
 
   useEffect(() => {
@@ -58,16 +64,13 @@ export default function GeneralAttendancePage() {
     defaultsApplied.current = true;
   }, [appConfig, lockedSemester, lockedSection]);
 
-  const dateStrip = useMemo(() => buildAttendanceCalendarStrip(new Date(), 14, 7), []);
+  // a week around the chosen day; arrows move a week at a time
+  const week = useMemo(() => Array.from({ length: 7 }, (_, i) => shiftDay(selectedDate, i - 3)), [selectedDate]);
 
   /** CR/teacher: only today is editable; admin can manage any date */
   const canManageAttendance = !attendanceTodayOnly || selectedDate === today;
   const isReadOnlyView = !canManageAttendance;
 
-  useEffect(() => {
-    const el = calendarRef.current?.querySelector('[data-selected="true"]');
-    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-  }, [selectedDate]);
 
   const { data: courses } = useQuery({
     queryKey: ['courses', CSE_DEPARTMENT, semester],
@@ -247,264 +250,280 @@ export default function GeneralAttendancePage() {
     setRecords(updated);
   };
 
-  const presentCount = roster.filter((s: { studentDbId: string }) => records[s.studentDbId] === 'present').length;
+  const counts = roster.reduce(
+    (acc: Record<AttendanceStatus, number>, s: { studentDbId: string }) => {
+      acc[records[s.studentDbId] || 'absent'] += 1;
+      return acc;
+    },
+    { present: 0, late: 0, excused: 0, absent: 0 }
+  );
+  const attended = counts.present + counts.late;
+  const pickDate = (key: string) => {
+    setSelectedDate(key);
+    setSessionId(null);
+  };
+  const locked = lockedSemester != null && !!lockedSection;
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="mx-auto min-w-0 max-w-5xl space-y-6 pb-28">
       <SyncStatus />
-      <div>
-        <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Take attendance</h1>
-        <p className="text-sm text-muted-foreground">
-          CSE · Semester {semester} · Section {section}
-          {attendanceTodayOnly && ' · Today editable · past/future view only'}
+
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Take attendance</h1>
+          <p className="text-muted-foreground">
+            {termLabel()} {semester} · Section {section}
+          </p>
+        </div>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <CalendarDays className="h-4 w-4" />
+          {formatMonthYear(selectedDate)}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="space-y-1">
-          <Label className="text-xs">Semester</Label>
-          <SelectField
-            value={semester}
-            disabled={lockedSemester != null}
-            onChange={(e) => {
-              setSemester(e.target.value);
-              setSelectedCourse('');
-              setSessionId(null);
-            }}
-          >
-            {SEMESTERS.map((s) => (
-              <option key={s} value={s}>
-                Semester {s}
-              </option>
-            ))}
-          </SelectField>
+      {!locked && (
+        <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+          <div className="space-y-1">
+            <Label className="text-xs">{termLabel()}</Label>
+            <SelectField
+              value={semester}
+              disabled={lockedSemester != null}
+              onChange={(e) => {
+                setSemester(e.target.value);
+                setSelectedCourse('');
+                setSessionId(null);
+              }}
+            >
+              {SEMESTERS.map((s) => (
+                <option key={s} value={s}>
+                  {termLabel()} {s}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Section</Label>
+            <SelectField
+              value={section}
+              disabled={!!lockedSection}
+              onChange={(e) => {
+                setSection(e.target.value);
+                setSessionId(null);
+              }}
+            >
+              {SECTIONS.map((s) => (
+                <option key={s} value={s}>
+                  Section {s}
+                </option>
+              ))}
+            </SelectField>
+          </div>
         </div>
-        <div className="space-y-1">
-          <Label className="text-xs">Section</Label>
-          <SelectField
-            value={section}
-            disabled={!!lockedSection}
-            onChange={(e) => {
-              setSection(e.target.value);
-              setSessionId(null);
-            }}
-          >
-            {SECTIONS.map((s) => (
-              <option key={s} value={s}>
-                Section {s}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        <div className="col-span-2 space-y-1 sm:col-span-1">
-          <Label className="text-xs">Course</Label>
-          <SelectField
-            key={semester}
-            value={selectedCourse}
-            placeholder={courses?.length ? 'Select course' : `No courses for semester ${semester}`}
-            onChange={(e) => {
-              setSelectedCourse(e.target.value);
-              setSessionId(null);
-            }}
-          >
-            {(courses || []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {formatCourseOption(c)}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-      </div>
+      )}
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <Label className="text-xs text-muted-foreground">Date</Label>
-          <span className="text-xs text-muted-foreground">{formatMonthYear(selectedDate)}</span>
-        </div>
-        <div
-          ref={calendarRef}
-          className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-50/50 p-2 pb-1 dark:border-slate-700 dark:bg-slate-900/40"
-          style={{ scrollSnapType: 'x mandatory' }}
-        >
-          {dateStrip.map((dateKey) => {
-            const { day, date, month } = formatStripLabel(dateKey);
-            const selected = dateKey === selectedDate;
-            const isTodayDate = isToday(dateKey);
-            const isPast = isPastDate(dateKey);
-            const isFuture = isFutureDate(dateKey);
-            const readOnlyDay = attendanceTodayOnly && !isTodayDate;
-
-            return (
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold">Course</h2>
+        {courses?.length ? (
+          <div className="flex flex-wrap gap-2">
+            {courses.map((c) => (
               <button
-                key={dateKey}
+                key={c.id}
                 type="button"
-                data-selected={selected ? 'true' : undefined}
-                title={
-                  readOnlyDay
-                    ? `${day} ${date} ${month} — view only`
-                    : `${day} ${date} ${month}${isTodayDate ? ' — today' : ''}`
-                }
                 onClick={() => {
-                  setSelectedDate(dateKey);
+                  setSelectedCourse(c.id);
                   setSessionId(null);
                 }}
                 className={cn(
-                  'relative flex min-w-[3.25rem] shrink-0 flex-col items-center rounded-xl border px-2 py-2 transition-colors',
-                  'scroll-snap-align-center',
-                  selected && canManageAttendance && 'border-primary bg-primary text-primary-foreground shadow-sm',
-                  selected && isReadOnlyView && 'border-amber-500/70 bg-amber-500/15 text-amber-100',
-                  !selected &&
-                    (readOnlyDay
-                      ? 'border-slate-200/60 bg-surface/60 text-muted-foreground dark:border-slate-700/60 dark:bg-dark-surface/60'
-                      : 'border-slate-200 bg-surface hover:border-primary/40 dark:border-slate-700 dark:bg-dark-surface'),
-                  isTodayDate && !selected && 'ring-2 ring-primary/50',
-                  isPast && !selected && 'opacity-75',
-                  isFuture && !selected && 'border-dashed opacity-70'
+                  'rounded-xl border px-3.5 py-2 text-left text-sm transition-colors',
+                  selectedCourse === c.id
+                    ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
+                    : 'border-slate-200 bg-surface hover:border-primary/50 dark:border-white/10 dark:bg-dark-surface'
                 )}
               >
-                {readOnlyDay && (
-                  <Lock className="absolute right-0.5 top-0.5 h-2.5 w-2.5 opacity-50" />
-                )}
-                <span className="text-[10px] font-medium uppercase opacity-80">{day}</span>
-                <span className="font-display text-lg font-bold leading-none">{date}</span>
-                <span className="text-[10px] opacity-70">{month}</span>
-                {isTodayDate && (
-                  <span
-                    className={cn(
-                      'mt-0.5 text-[8px] font-semibold uppercase tracking-wide',
-                      selected && canManageAttendance ? 'text-primary-foreground/90' : 'text-primary'
-                    )}
-                  >
-                    Today
-                  </span>
+                {c.courseName === c.courseCode ? (
+                  <span className="block font-medium">{c.courseCode}</span>
+                ) : (
+                  <>
+                    <span className="block font-mono text-xs opacity-70">{c.courseCode}</span>
+                    <span className="block max-w-[14rem] truncate font-medium">{c.courseName}</span>
+                  </>
                 )}
               </button>
-            );
-          })}
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No courses are set up for {termLabel()} {semester} yet.</p>
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Day</h2>
+          {selectedDate !== today && (
+            <Button variant="ghost" size="sm" onClick={() => pickDate(today)}>
+              Back to today
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Button variant="ghost" size="icon" aria-label="Previous week" onClick={() => pickDate(shiftDay(selectedDate, -7))}>
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <div className="grid flex-1 grid-cols-7 gap-1.5">
+            {week.map((key) => {
+              const { day, date } = formatStripLabel(key);
+              const selected = key === selectedDate;
+              const todayKey = isToday(key);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => pickDate(key)}
+                  className={cn(
+                    'flex flex-col items-center rounded-xl py-2 text-sm transition-colors',
+                    selected
+                      ? 'bg-primary text-white'
+                      : 'hover:bg-slate-900/5 dark:hover:bg-white/10',
+                    !selected && todayKey && 'text-primary'
+                  )}
+                >
+                  <span className="text-[11px] font-medium uppercase opacity-75">{day}</span>
+                  <span className="text-lg font-semibold leading-tight">{date}</span>
+                  <span className={cn('mt-0.5 h-1 w-1 rounded-full', todayKey ? (selected ? 'bg-white' : 'bg-primary') : 'bg-transparent')} />
+                </button>
+              );
+            })}
+          </div>
+          <Button variant="ghost" size="icon" aria-label="Next week" onClick={() => pickDate(shiftDay(selectedDate, 7))}>
+            <ChevronRight className="h-5 w-5" />
+          </Button>
         </div>
         {isReadOnlyView && (
-          <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
-            <Lock className="h-3 w-3 shrink-0" />
+          <p className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-sm">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             {isPastDate(selectedDate)
-              ? 'Past date — view only. Select today to mark or update attendance.'
-              : 'Future date — view only. Attendance can only be managed on the current date.'}
+              ? 'You are looking at a past day. Attendance can only be changed on the day of the class.'
+              : 'This day has not happened yet. You can mark attendance on the day of the class.'}
           </p>
         )}
-      </div>
+      </section>
 
-      {selectedCourse && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{presentCount}</span>/{roster.length} present
-              {sessionId && (
-                <span className="ml-2 inline-flex items-center gap-1 text-xs text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  Live
-                </span>
-              )}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={markAllPresent}
-                disabled={!roster.length || !canManageAttendance}
-              >
-                All present
-              </Button>
-              {!sessionId && selectedCourse && canManageAttendance && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => createSessionMutation.mutate()}
-                  disabled={createSessionMutation.isPending}
-                >
-                  Start class
+      {!selectedCourse ? (
+        <p className="rounded-2xl border border-dashed border-slate-200 p-10 text-center text-sm text-muted-foreground dark:border-white/10">
+          Pick a course to see the class list.
+        </p>
+      ) : (
+        <section className="space-y-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm">
+                <span className="text-2xl font-semibold">{attended}</span>
+                <span className="text-muted-foreground"> of {roster.length} attended</span>
+                {sessionId && (
+                  <span className="ml-3 inline-flex items-center gap-1.5 text-xs text-success">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
+                    Live
+                  </span>
+                )}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {!sessionId && canManageAttendance && (
+                  <Button variant="outline" size="sm" onClick={() => createSessionMutation.mutate()} disabled={createSessionMutation.isPending}>
+                    Start class
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={markAllPresent} disabled={!roster.length || !canManageAttendance}>
+                  Mark all present
                 </Button>
-              )}
-              <Button
-                size="lg"
-                className="min-h-12 px-5"
-                onClick={handleSave}
-                disabled={saving || !roster.length || !canManageAttendance}
-              >
-                {isReadOnlyView ? 'View only' : 'Save'}
-              </Button>
+              </div>
+            </div>
+            <div className="flex h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+              {(['present', 'late', 'excused'] as AttendanceStatus[]).map((k) => (
+                <div key={k} className={cn('h-full transition-all', STATUS_STYLE[k].dot)} style={{ width: roster.length ? `${(counts[k] / roster.length) * 100}%` : 0 }} />
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {(Object.keys(STATUS_STYLE) as AttendanceStatus[]).map((k) => (
+                <span key={k} className="inline-flex items-center gap-1.5">
+                  <span className={cn('h-2 w-2 rounded-full', STATUS_STYLE[k].dot)} />
+                  {STATUS_STYLE[k].label} {counts[k]}
+                </span>
+              ))}
             </div>
           </div>
 
           {sessionId && canManageAttendance && <SessionQrPanel sessionId={sessionId} />}
 
           {!roster.length && sheet && (
-            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground dark:border-slate-700">
-              No students enrolled in this course for section {section}.
+            <p className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-muted-foreground dark:border-white/10">
+              No students in Section {section} are enrolled in this course.
+            </p>
+          )}
+
+          {!sessionId && !sheet && (
+            <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm text-muted-foreground dark:bg-white/5">
+              <Info className="h-4 w-4 shrink-0" />
+              {canManageAttendance
+                ? 'Start the class to load the student list, or open a QR code so students can check in themselves.'
+                : 'No attendance was taken for this course on this day.'}
             </p>
           )}
 
           {roster.length > 0 && (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
-              {roster.map((s: { studentDbId: string; studentId: string; name: string; attendance?: { markSource?: string } | null }) => {
-                const status = records[s.studentDbId] || 'absent';
-                const suffix = studentIdSuffix(s.studentId);
-                const tone =
-                  status === 'present'
-                    ? 'border-success/60 bg-success/15 text-success'
-                    : status === 'late'
-                      ? 'border-amber-500/60 bg-amber-500/15 text-amber-500'
-                      : status === 'excused'
-                        ? 'border-sky-500/60 bg-sky-500/15 text-sky-400'
-                        : 'border-danger/40 bg-danger/10 text-danger';
-                return (
-                  <button
-                    key={s.studentDbId}
-                    type="button"
-                    title={`${s.name} · ${s.studentId} · ${status}`}
-                    disabled={!canManageAttendance}
-                    onClick={() => toggleStudent(s.studentDbId)}
-                    className={cn(
-                      'group relative flex min-h-20 flex-col items-center justify-center rounded-xl border-2 px-1 py-2 transition-all',
-                      canManageAttendance && 'active:scale-95',
-                      !canManageAttendance && 'cursor-default opacity-90',
-                      tone
-                    )}
-                  >
-                    <span className="font-display text-xl font-bold leading-none">{suffix}</span>
-                    <span className="mt-1 max-w-full truncate px-1 text-[10px] uppercase">{status}</span>
-                    <span className="mt-0.5 max-w-full truncate px-1 text-[9px] opacity-70">
-                      {s.name.split(' ').pop()}
-                    </span>
-                    {s.attendance?.markSource === 'qr' && (
-                      <span className="absolute left-1 top-1 text-[8px] font-semibold uppercase">QR</span>
-                    )}
-                    <span className="absolute right-1 top-1 opacity-60">
-                      {status === 'present' ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              {canManageAttendance && (
+                <p className="text-xs text-muted-foreground">Tap a student to change their status: Absent → Present → Late → Excused.</p>
+              )}
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+                {roster.map((s: { studentDbId: string; studentId: string; name: string; attendance?: { markSource?: string } | null }) => {
+                  const status = records[s.studentDbId] || 'absent';
+                  const style = STATUS_STYLE[status];
+                  return (
+                    <button
+                      key={s.studentDbId}
+                      type="button"
+                      title={`${s.name} · ${s.studentId}`}
+                      disabled={!canManageAttendance}
+                      onClick={() => toggleStudent(s.studentDbId)}
+                      className={cn(
+                        'relative flex flex-col items-start rounded-xl border px-3 py-2.5 text-left transition-all',
+                        canManageAttendance ? 'active:scale-95' : 'cursor-default',
+                        style.tile
+                      )}
+                    >
+                      <span className="font-mono text-lg font-semibold leading-none">{studentIdSuffix(s.studentId)}</span>
+                      <span className="mt-1 w-full truncate text-xs text-muted-foreground">{s.name}</span>
+                      <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium">
+                        <span className={cn('h-2 w-2 rounded-full', style.dot)} />
+                        {style.label}
+                      </span>
+                      {s.attendance?.markSource === 'qr' && (
+                        <span className="absolute right-2 top-2 rounded bg-slate-900/5 px-1 text-[10px] font-semibold dark:bg-white/10">QR</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
-
-          {!sessionId && !sheet && selectedCourse && canManageAttendance && (
-            <p className="text-center text-xs text-muted-foreground">
-              Tap <strong>Start class</strong> or <strong>Save</strong> to begin marking attendance.
-            </p>
-          )}
-          {!sessionId && !sheet && selectedCourse && isReadOnlyView && (
-            <p className="text-center text-xs text-muted-foreground">
-              No attendance session for this date.
-            </p>
-          )}
-        </>
+        </section>
       )}
 
-      <AlertPreferencesCard audience="staff" />
+      <AlertPreferencesCard audience="staff" defaultOpen={false} />
 
-      {!selectedCourse && (
-        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground dark:border-slate-700">
-          Choose semester, section, and course to show the student grid.
-        </p>
+      {selectedCourse && roster.length > 0 && canManageAttendance && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/90 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-xl dark:border-white/10 dark:bg-dark-surface/90">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+            <p className="text-sm">
+              <span className="font-semibold">{attended}</span>
+              <span className="text-muted-foreground"> of {roster.length} attended</span>
+            </p>
+            <Button size="lg" className="min-w-40" onClick={handleSave} disabled={saving}>
+              <Check className="h-4 w-4" />
+              {saving ? 'Saving…' : 'Save attendance'}
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );
