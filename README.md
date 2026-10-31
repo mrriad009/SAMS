@@ -13,7 +13,7 @@ One web app, one API, and a mobile app on the way.
 ![Drizzle](https://img.shields.io/badge/Drizzle_ORM-c5f74f?logo=drizzle&logoColor=black)
 ![Expo](https://img.shields.io/badge/Expo-000020?logo=expo&logoColor=white)
 
-[Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [API](#api-overview) · [Deployment](#deployment) · [Testing](#testing)
+[Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [API](#api-overview) · [Security](#security)
 
 </div>
 
@@ -71,50 +71,11 @@ The academic structure is configurable, so the same install fits a university (8
 | **CR** (class representative) | A teacher account tied to one section. Marks that section and edits its routine; sees only its students. A CR follows their cohort's batch, so the semester moves up with the students. |
 | **Student** | Own attendance, courses, routine, announcements, leave, QR check-in, notifications and profile. |
 
-## Configuration
-
-Create a single `.env` at the repository root (it is git-ignored). Only the first three are required in production.
-
-| Variable | Purpose |
-|----------|---------|
-| `DATABASE_URL` | Postgres connection string (Neon). |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Random strings, 32+ characters in production (`openssl rand -base64 48`). |
-| `CLIENT_URL`, `SERVER_URL` | Public URLs, used for CORS and links inside emails. |
-| `PORT` | API port. Default `5005`; production uses `3003`. |
-| `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY` | Token lifetimes. Defaults `15m` and `7d`. |
-| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Email codes, password resets and alerts. The sender must be on a domain verified in Resend; the shared `onboarding@resend.dev` address only delivers to your own account. |
-| `CLOUDINARY_CLOUD_NAME`, `_API_KEY`, `_API_SECRET` | Profile photos. |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push keys. |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | Optional SMS alerts. |
-| `ALLOW_ADMIN_REGISTER`, `ALLOW_STUDENT_REGISTER` | Open sign-up switches. Keep `false` in production. |
-| `LOCAL_DB` | **Development only.** Folder for the embedded database. Ignored in production. |
-| `VITE_API_URL` | Client only. API base URL; leave unset when nginx serves `/api` on the same origin. |
-
-> Real `.env` files are never committed. `.env.*` is ignored; only the `*.example` files are tracked.
-
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Clients
-        W["Web app<br/>React + Vite + PWA"]
-        M["Mobile app<br/>Expo (React Native)"]
-    end
-
-    subgraph API["API · Express 5 + TypeScript"]
-        R["Routes /api/v1"] --> MW["Auth · Roles · Audit · Rate limit"] --> S["Services"]
-        J["Scheduler<br/>reminders · weekly summary · term rollover"]
-    end
-
-    DB[("PostgreSQL<br/>Neon · Drizzle ORM")]
-    X["Resend · Web push · Twilio · Cloudinary"]
-
-    W --> R
-    M --> R
-    S --> DB
-    J --> S
-    S --> X
-```
+<p align="center">
+  <img src="docs/architecture.svg" alt="SAMS architecture: web and mobile apps, one Express API, PostgreSQL and outside services" width="100%">
+</p>
 
 - **Versioned API.** `/api/v1` is the stable path for the mobile app; `/api` serves the web app.
 - **Sessions.** Short-lived access token plus a refresh token. The web app keeps the refresh token in an httpOnly cookie; the mobile app (`X-Client: mobile`) receives it in the response body for secure storage.
@@ -124,21 +85,9 @@ flowchart LR
 
 ### First sign-in flow
 
-```mermaid
-sequenceDiagram
-    participant S as Student
-    participant A as API
-    S->>A: Sign in with ID and ID
-    A-->>S: Token flagged "must change password"
-    S->>A: Any other request
-    A-->>S: 403 PASSWORD_CHANGE_REQUIRED
-    S->>A: Change password
-    A-->>S: Fresh token
-    S->>A: Add email
-    A-->>S: 6-digit code (by email)
-    S->>A: Enter code
-    A-->>S: Email verified, alerts and resets now reach this inbox
-```
+<p align="center">
+  <img src="docs/first-signin.svg" alt="First sign-in: sign in with ID, pick a password, add an email, enter the code" width="100%">
+</p>
 
 ### Project layout
 
@@ -200,32 +149,6 @@ Responses use one envelope: `{ success, data?, message?, meta? }`.
 - Helmet headers, CORS limited to `CLIENT_URL`, and strict rate limits on sign-in routes in production.
 - Uploaded images are checked by content, not just file name.
 - Once an admin exists, further admin sign-up is closed; open sign-up is off by default in production.
-
-## Testing
-
-```bash
-cd server
-npm test                # unit tests: semester maths, audit labels, photo parsing
-npm run test:smoke      # first sign-in, forced password change, email code, reset, activity log
-npm run test:cr         # a CR can edit only their own section's routine
-npx tsc --noEmit        # type check
-```
-
-`test:smoke` and `test:cr` call a running development server (`npm run dev` with `LOCAL_DB` set). CI (`.github/workflows/ci.yml`) runs type checks, unit tests and the client build on every push.
-
-## Deployment
-
-Production runs on a VPS with nginx in front and PM2 supervising a single API process. The scheduler lives inside that process, so **keep it at one instance**.
-
-```bash
-bash deploy/preflight.sh     # checks the server before first deploy
-bash deploy/deploy.sh        # install, build, start or reload PM2
-bash update.sh               # later: pull main, rebuild, publish the site, reload the API
-```
-
-- nginx serves the built client and proxies `/api` to `127.0.0.1:3003` ([`deploy/nginx`](deploy/nginx)).
-- The setup is built to share a VPS with other sites without touching them; see [`deploy/COEXISTENCE.md`](deploy/COEXISTENCE.md).
-- After pulling a release that changes the schema, run `npm run db:push`. If it offers to truncate a table, answer **No**.
 
 ## Mobile app
 

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 360" width="1600" height="360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8f1ff"/>
+      <stop offset="1" stop-color="#f8fbff"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#2563eb" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9 Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="360" rx="28" fill="url(#bg)"/>
+
+  <g filter="url(#soft)">
+    <rect x="50" y="70" width="270" height="230" rx="22" fill="#fff"/>
+    <rect x="360" y="70" width="270" height="230" rx="22" fill="#fff"/>
+    <rect x="670" y="70" width="270" height="230" rx="22" fill="#fff"/>
+    <rect x="980" y="70" width="270" height="230" rx="22" fill="#fff"/>
+    <rect x="1290" y="70" width="260" height="230" rx="22" fill="#0b1220"/>
+  </g>
+
+  <g font-size="14" font-weight="700" letter-spacing="2" fill="#2563eb">
+    <text x="80" y="112">STEP 1</text>
+    <text x="390" y="112">STEP 2</text>
+    <text x="700" y="112">STEP 3</text>
+    <text x="1010" y="112">STEP 4</text>
+    <text x="1320" y="112" fill="#93c5fd">DONE</text>
+  </g>
+  <g font-size="24" font-weight="700" fill="#0b1220">
+    <text x="80" y="152">Sign in</text>
+    <text x="390" y="152">Pick a password</text>
+    <text x="700" y="152">Add your email</text>
+    <text x="1010" y="152">Enter the code</text>
+  </g>
+  <text x="1320" y="152" font-size="24" font-weight="700" fill="#fff">Fully set up</text>
+
+  <g font-size="16" fill="#475569">
+    <text x="80" y="192">Username and password</text>
+    <text x="80" y="216">are both the student ID.</text>
+    <text x="390" y="192">The API stays closed until</text>
+    <text x="390" y="216">the starting password is</text>
+    <text x="390" y="240">replaced.</text>
+    <text x="700" y="192">Any real inbox you own.</text>
+    <text x="700" y="216">A 6-digit code is sent</text>
+    <text x="700" y="240">to it.</text>
+    <text x="1010" y="192">The code lasts 10 minutes</text>
+    <text x="1010" y="216">and locks after 5 wrong</text>
+    <text x="1010" y="240">tries.</text>
+  </g>
+  <g font-size="16" fill="#cbd5e1">
+    <text x="1320" y="192">Alerts and password</text>
+    <text x="1320" y="216">resets now reach this</text>
+    <text x="1320" y="240">inbox.</text>
+  </g>
+
+  <g stroke="#2563eb" stroke-width="3" fill="none" marker-end="url(#arrow)">
+    <path d="M322 185 H356"/>
+    <path d="M632 185 H666"/>
+    <path d="M942 185 H976"/>
+    <path d="M1252 185 H1286"/>
+  </g>
+</svg>
