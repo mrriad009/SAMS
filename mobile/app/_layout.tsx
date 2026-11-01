@@ -11,6 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../src/auth';
 import { flushPending, useAutoSync } from '../src/offline';
+import { usePush } from '../src/push';
 import { queryClient, WEEK } from '../src/query';
 import { useTheme } from '../src/theme';
 
@@ -21,6 +22,7 @@ const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'sam
 
 function Sync() {
   useAutoSync();
+  usePush();
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => state === 'active' && void flushPending());
     return () => sub.remove();

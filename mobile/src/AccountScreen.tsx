@@ -8,6 +8,7 @@ import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './auth';
 import { flushPending, listPending, useOnline, usePending } from './offline';
+import { unregisterPush } from './push';
 import { queryClient } from './query';
 import { fonts, useTheme } from './theme';
 import { Avatar, Badge, Card, ListGroup, ListRow, Muted, Pressy, Screen, space, success } from './ui';
@@ -42,6 +43,7 @@ export default function AccountScreen() {
   };
 
   const doSignOut = async () => {
+    await unregisterPush();
     await signOut();
     queryClient.clear();
     await AsyncStorage.removeItem('sams-query-cache');

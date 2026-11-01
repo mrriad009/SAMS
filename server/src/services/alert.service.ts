@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import webpush from 'web-push';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 import { eq } from 'drizzle-orm';
 import { env } from '../config/env.js';
 import { db } from '../config/db.js';
@@ -162,6 +164,29 @@ export async function removePushSubscription(userId: string, endpoint: string) {
   return { userId, endpoint };
 }
 
+const FCM_PREFIX = 'fcm:';
+
+/** Phone push needs FIREBASE_SERVICE_ACCOUNT (path to the JSON key); without it only browser push is sent. */
+function phoneMessaging() {
+  const file = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!file) return null;
+  if (!getApps().length) initializeApp({ credential: cert(JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'))) });
+  return getMessaging();
+}
+
+/** Phones are stored in push_subscriptions with endpoint "fcm:<device token>" so web and phone share one table. */
+export const savePhoneToken = (userId: string, token: string) =>
+  savePushSubscription(userId, { endpoint: FCM_PREFIX + token, keys: { p256dh: '', auth: '' } });
+
+async function sendPhonePush(token: string, title: string, message: string) {
+  await phoneMessaging()!.send({
+    token,
+    notification: { title, body: message },
+    data: { screen: 'inbox' },
+    android: { priority: 'high', notification: { channelId: 'alerts' } },
+  });
+}
+
 async function sendPush(userId: string, title: string, message: string) {
   getVapidPublicKey();
   const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
@@ -169,14 +194,20 @@ async function sendPush(userId: string, title: string, message: string) {
 
   for (const sub of subs) {
     try {
-      await webpush.sendNotification(
-        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        JSON.stringify({ title, body: message })
-      );
+      if (sub.endpoint.startsWith(FCM_PREFIX)) {
+        if (!phoneMessaging()) continue;
+        await sendPhonePush(sub.endpoint.slice(FCM_PREFIX.length), title, message);
+      } else {
+        await webpush.sendNotification(
+          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          JSON.stringify({ title, body: message })
+        );
+      }
       sent = true;
     } catch (error) {
       const statusCode = (error as { statusCode?: number }).statusCode;
-      if (statusCode === 404 || statusCode === 410) {
+      const code = (error as { code?: string }).code;
+      if (statusCode === 404 || statusCode === 410 || code === 'messaging/registration-token-not-registered') {
         await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, sub.id));
       } else {
         console.error('Push send failed:', error);

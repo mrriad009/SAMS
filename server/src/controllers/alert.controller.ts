@@ -52,3 +52,10 @@ export async function sendWeekly(req: Request, res: Response) {
   const result = await alertService.sendWeeklyDefaulterAlerts(scope);
   return sendSuccess(res, result, 'Defaulter alerts sent');
 }
+
+export async function savePhoneToken(req: Request, res: Response) {
+  const token = String(req.body.token || '');
+  if (!token) return res.status(400).json({ success: false, message: 'A device token is required' });
+  await alertService.savePhoneToken(req.user!.userId, token);
+  return sendSuccess(res, { saved: true }, 'Phone alerts enabled', 201);
+}

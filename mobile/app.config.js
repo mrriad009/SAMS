@@ -1,3 +1,4 @@
+const fs = require('fs');
 const { withGradleProperties } = require('expo/config-plugins');
 
 // R8 runs out of Metaspace with the template's 512 MB when shrinking the release build.
@@ -19,7 +20,9 @@ module.exports = ({ config }) => {
   );
   return {
     ...config,
-    plugins: [...plugins, './plugins/withReleaseSigning', withGradleMemory],
+    // google-services.json comes from the Firebase console and is what lets the app receive push
+    android: { ...config.android, ...(fs.existsSync('./google-services.json') && { googleServicesFile: './google-services.json' }) },
+    plugins: [...plugins, ['expo-notifications', { color: '#2F6BFF' }], './plugins/withReleaseSigning', withGradleMemory],
     extra: { ...config.extra, apiUrl: local || config.extra.apiUrl },
   };
 };
