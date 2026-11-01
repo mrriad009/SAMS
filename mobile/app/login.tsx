@@ -1,50 +1,103 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { api, saveTokens } from '../src/api';
-import { colors } from '../src/theme';
+import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { errorMessage } from '../src/api';
+import { homeFor, useAuth } from '../src/auth';
+import { Backdrop, BrandMark, Button, Card, Field, Muted, OfflineBanner } from '../src/ui';
+import { fonts, useTheme } from '../src/theme';
 
 export default function Login() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const insets = useSafeAreaInsets();
+  const c = useTheme();
+  const { signIn, emailSkipped } = useAuth();
+  const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
+    if (!login.trim() || !password) return setError('Enter your student ID and password');
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.post('/auth/login', { email, password });
-      await saveTokens(data.data.accessToken, data.data.refreshToken);
-      router.replace('/home');
-    } catch (e: any) {
-      setError(e.response?.data?.message ?? 'Could not sign in');
+      const user = await signIn(login, password);
+      router.replace(homeFor(user, emailSkipped));
+    } catch (e) {
+      setError(errorMessage(e, 'Could not sign in'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={s.screen}>
-      <Text style={s.title}>Welcome back</Text>
-      <Text style={s.sub}>Sign in with your student ID or email</Text>
-      <TextInput style={s.input} placeholder="Student ID or email" autoCapitalize="none" value={email} onChangeText={setEmail} />
-      <TextInput style={s.input} placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
-      {!!error && <Text style={s.error}>{error}</Text>}
-      <Pressable style={[s.button, loading && { opacity: 0.6 }]} disabled={loading} onPress={submit}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.buttonText}>Sign in</Text>}
-      </Pressable>
-    </View>
+    <Backdrop>
+      <OfflineBanner top={insets.top} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 22, paddingTop: insets.top + 18, gap: 28 }} keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <BrandMark />
+            {router.canGoBack() && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={12} style={{ padding: 6 }}>
+                <Feather name="x" size={24} color={c.text} />
+              </Pressable>
+            )}
+          </View>
+          <View style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
+            <View style={{ gap: 6 }}>
+              <Text style={[s.title, { color: c.text }]}>Sign in</Text>
+              <Muted>Use your student ID or email to continue to your classes.</Muted>
+            </View>
+            <Card style={{ gap: 16 }}>
+              <Field
+                label="Student ID or email"
+                icon="mail"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                textContentType="username"
+                autoComplete="username"
+                returnKeyType="next"
+                value={login}
+                onChangeText={setLogin}
+                placeholder="e.g. 11220321018"
+              />
+              <Field
+                  label="Password"
+                  icon="lock"
+                  secureTextEntry={!show}
+                  textContentType="password"
+                  autoComplete="password"
+                  returnKeyType="go"
+                  value={password}
+                  onChangeText={setPassword}
+                  onSubmitEditing={submit}
+                  placeholder="Your password"
+                  right={
+                    <Pressable accessibilityRole="button" accessibilityLabel={show ? 'Hide password' : 'Show password'} onPress={() => setShow(!show)} hitSlop={12} style={{ padding: 4 }}>
+                      <Feather name={show ? 'eye-off' : 'eye'} size={18} color={c.muted} />
+                    </Pressable>
+                  }
+                />
+              {!!error && <Text style={{ fontFamily: fonts.regular, color: c.danger }}>{error}</Text>}
+              <Button label="Sign in" onPress={submit} loading={loading} />
+              <Pressable onPress={() => router.push('/forgot')} style={{ alignSelf: 'center' }} hitSlop={8}>
+                <Text style={{ fontFamily: fonts.medium, color: c.primary }}>Forgot password?</Text>
+              </Pressable>
+            </Card>
+            <Muted style={{ textAlign: 'center', fontSize: 13 }}>
+              First time here? Your student ID is both your username and your first password.
+            </Muted>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Backdrop>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.bg },
-  title: { fontSize: 28, fontWeight: '800', color: colors.text },
-  sub: { color: colors.muted, marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, backgroundColor: '#fff' },
-  error: { color: colors.danger },
-  button: { backgroundColor: colors.primary, borderRadius: 12, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '700' },
+  title: { fontFamily: fonts.display, fontSize: 36, letterSpacing: -1 },
 });
