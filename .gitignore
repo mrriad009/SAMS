@@ -25,3 +25,8 @@ CSE4100_Field_Work_Report_Md_Mahamudul_Islam_Riad.docx
 generate_simple_db_diagram.py
 graphify-out/
 server/.devdb*/
+
+# Firebase service-account keys (server secrets)
+server/firebase-service-account.json
+*firebase-adminsdk*.json
+mobile/google-services.json

@@ -11,6 +11,7 @@ router.patch('/preferences', alertController.updatePreferences);
 router.get('/vapid-public-key', alertController.vapidPublicKey);
 router.post('/push-subscription', alertController.subscribePush);
 router.delete('/push-subscription', alertController.unsubscribePush);
+router.post('/phone-token', alertController.savePhoneToken);
 router.post('/weekly-defaulters', requireRole('admin', 'teacher'), alertController.sendWeekly);
 
 export default router;
