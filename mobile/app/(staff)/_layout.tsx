@@ -14,7 +14,6 @@ export default function StaffTabs() {
   return (
     <Tabs screenOptions={screenOptions}>
       <Tabs.Screen name="attendance" options={tab('Attendance', 'check-square')} />
-      <Tabs.Screen name="reports" options={tab('Reports', 'bar-chart-2')} />
       <Tabs.Screen name="account" options={tab('Account', 'user', pending.length)} />
     </Tabs>
   );

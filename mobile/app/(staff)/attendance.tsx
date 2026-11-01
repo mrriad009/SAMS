@@ -40,7 +40,6 @@ export default function TakeAttendance() {
   const [local, setLocal] = useState<Record<string, Status>>({});
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Status | 'all'>('all');
   const router = useRouter();
   const term = config.data?.termLabel ?? 'Semester';
 
@@ -211,21 +210,25 @@ export default function TakeAttendance() {
               <Text style={{ fontFamily: fonts.display, fontSize: 32, color: c.text }}>{counts.present + counts.late}</Text>
               <Muted>of {roster.length} attended</Muted>
             </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+              {CYCLE.map((st) => (
+                <View key={st} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusColor(st, c) }} />
+                  <Muted style={{ fontSize: 13, textTransform: 'capitalize' }}>
+                    {st} {counts[st]}
+                  </Muted>
+                </View>
+              ))}
+            </View>
             {waiting && <Muted style={{ color: c.warning, fontSize: 13 }}>Saved on this phone · waiting to sync</Muted>}
             <Muted style={{ fontSize: 12 }}>Tap a student to change: absent → present → late → excused.</Muted>
           </Card>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            <Chip label="All" count={roster.length} active={filter === 'all'} onPress={() => setFilter('all')} />
-            {CYCLE.map((st) => (
-              <Chip key={st} label={st[0].toUpperCase() + st.slice(1)} count={counts[st]} active={filter === st} onPress={() => setFilter(filter === st ? 'all' : st)} />
-            ))}
-          </ScrollView>
           {roster.length > 12 && (
             <Field label="Find a student" icon="search" value={query} onChangeText={setQuery} placeholder="Name or last digits of ID" autoCorrect={false} />
           )}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-            {roster.filter((r) => (filter === 'all' || statusOf(r) === filter) && (!query.trim() || r.name.toLowerCase().includes(query.trim().toLowerCase()) || r.studentId.endsWith(query.trim()))).map((r) => {
+            {roster.filter((r) => !query.trim() || r.name.toLowerCase().includes(query.trim().toLowerCase()) || r.studentId.endsWith(query.trim())).map((r) => {
               const st = statusOf(r);
               return (
                 <Pressy
