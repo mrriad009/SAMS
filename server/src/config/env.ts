@@ -27,6 +27,7 @@ export const env = {
     apiKey: process.env.RESEND_API_KEY || '',
     fromEmail: process.env.RESEND_FROM_EMAIL || 'Attendance System <onboarding@resend.dev>',
   },
+  edgeProxyKey: process.env.EDGE_PROXY_KEY || '',
   isProduction: process.env.NODE_ENV === 'production',
 };
 

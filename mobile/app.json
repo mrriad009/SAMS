@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "online.samsbd.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2F6BFF"
@@ -80,7 +80,7 @@
       ]
     ],
     "extra": {
-      "apiUrl": "https://samsbd.online/api/v1"
+      "apiUrl": "https://api.samsbd.online/api/v1"
     }
   }
 }

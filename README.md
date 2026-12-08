@@ -98,8 +98,9 @@ The academic structure is configurable, so the same install fits a university (8
 ├── server/        API: Express 5, Drizzle ORM, Zod
 │   ├── src/       routes · controllers · services · middleware · models · utils · scripts
 │   └── test/      unit tests and API checks
-├── mobile/        Expo app (sign-in and student summary so far)
-├── deploy/        nginx configs, deploy and preflight scripts
+├── client/functions/  Cloudflare Pages proxy for /api and /uploads (older app builds)
+├── mobile/        Expo app: students and staff, QR check-in, offline marking, push
+├── deploy/        Cloudflare runbook, nginx config, deploy, backup and migration scripts
 ├── ecosystem.config.cjs   PM2 process file
 └── update.sh      one-step production update
 ```
@@ -152,13 +153,16 @@ Responses use one envelope: `{ success, data?, message?, meta? }`.
 
 ## Mobile app
 
-`mobile/` is an Expo (React Native) app that talks to `/api/v1`. It currently has sign-in and a student summary; QR check-in is next.
+`mobile/` is an Expo (React Native) app that talks to `https://api.samsbd.online/api/v1`. Students get their summary, attendance, routine, inbox, leave and QR check-in; staff mark attendance, offline when needed. Phone push goes through Firebase Cloud Messaging.
+
+## Deployment
+
+The website runs on Cloudflare Pages at `samsbd.online`. The API and its Postgres database run on a VPS behind Cloudflare at `api.samsbd.online`, and daily backups go to Cloudflare R2. Setup, everyday deploys and rollback are in [`deploy/CLOUDFLARE.md`](deploy/CLOUDFLARE.md).
 
 ## Roadmap
 
 See [`New Features.md`](New%20Features.md) for planned work. Near-term items:
 
-- QR check-in and offline marking in the mobile app
 - A real-email requirement for staff accounts
 - Course titles for imported programs
 - Phone-width and accessibility pass across every staff page

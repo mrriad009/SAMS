@@ -6,11 +6,14 @@ build/
 .env.*
 !.env.example
 !*.env.*.example
+# public build setting (the API URL), not a secret
+!client/.env.production
 .vapid.json
 server/.vapid.json
 *.log
 .DS_Store
 uploads/
+!client/functions/uploads/
 client/dist/
 client/dev-dist/
 server/dist/

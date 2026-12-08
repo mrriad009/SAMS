@@ -28,6 +28,14 @@ if (env.isProduction) {
   app.set('trust proxy', 1);
 }
 
+// Requests relayed by the Cloudflare Pages proxy (client/functions) all arrive from Cloudflare's IP;
+// the visitor's IP rides in a header that is trusted only with the shared key.
+app.use((req, _res, next) => {
+  const ip = env.edgeProxyKey && req.get('x-edge-proxy-key') === env.edgeProxyKey ? req.get('x-edge-client-ip') : undefined;
+  if (ip) Object.defineProperty(req, 'ip', { value: ip });
+  next();
+});
+
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },

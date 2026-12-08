@@ -1,27 +1,25 @@
 #!/usr/bin/env bash
 # Daily backup, run from cron on the VPS:  0 2 * * * /var/www/samsbd.online/deploy/backup.sh >> /var/log/sams-backup.log 2>&1
 #
-#   1. skips if nothing was written since the last run (so Neon is not woken for nothing)
+#   1. skips if nothing was written since the last run (still makes one copy a week)
 #   2. dumps the local database to a dated file (kept permanently on the 1st of each month, 30 days otherwise)
-#   3. restores that dump into Neon in ONE transaction (a failed copy leaves the last good copy untouched)
-#   4. compares row counts table by table and fails loudly on any difference
-#   5. optionally pushes the dump off-site with rclone
+#   3. checks the dump can be read back (pg_restore --list), so a broken file never replaces a good one
+#   4. uploads it to Cloudflare R2 with rclone, which checks the upload against the local file
 #
-# Needs: pg_dump, pg_restore, psql (apt install postgresql-client). Settings come from server/.env or the environment:
+# Needs: pg_dump, pg_restore, psql (apt install postgresql-client) and rclone with an R2 remote
+# (see deploy/CLOUDFLARE.md). Settings come from server/.env or the environment:
 #   DATABASE_URL     the live (local) database
-#   NEON_BACKUP_URL  Neon connection string used only as the backup target
+#   BACKUP_REMOTE    rclone target, e.g. r2:sams-backups
 #   BACKUP_DIR       default /var/backups/sams
-#   BACKUP_REMOTE    optional rclone target, e.g. r2:sams-backups
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 if [ -f "$ROOT/server/.env" ]; then set -a; . "$ROOT/server/.env"; set +a; fi
 
 : "${DATABASE_URL:?DATABASE_URL is not set}"
-: "${NEON_BACKUP_URL:?NEON_BACKUP_URL is not set}"
+: "${BACKUP_REMOTE:?BACKUP_REMOTE is not set (e.g. r2:sams-backups)}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/sams}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
-NEON_LIMIT_MB="${NEON_LIMIT_MB:-512}"
 mkdir -p "$BACKUP_DIR"
 umask 077
 
@@ -39,34 +37,21 @@ fi
 STAMP="$(date +%Y%m%d)"
 DUMP="$BACKUP_DIR/sams-$STAMP.dump"
 pg_dump "$DATABASE_URL" -Fc --no-owner --no-privileges -f "$DUMP.tmp"
-mv "$DUMP.tmp" "$DUMP"
-log "dumped $(du -h "$DUMP" | cut -f1) to $DUMP"
 
-# 3. restore into Neon, all or nothing
-pg_restore -d "$NEON_BACKUP_URL" --clean --if-exists --no-owner --no-privileges --single-transaction "$DUMP"
-log "restored into Neon"
-
-# 4. verify: same row count in every table on both sides
-COUNT_SQL="$(q "$DATABASE_URL" "select string_agg(format('select %L as t, count(*) as n from public.%I', table_name, table_name), ' union all ' order by table_name) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'")"
-LOCAL_COUNTS="$(q "$DATABASE_URL" "$COUNT_SQL order by 1")"
-NEON_COUNTS="$(q "$NEON_BACKUP_URL" "$COUNT_SQL order by 1")"
-if [ "$LOCAL_COUNTS" != "$NEON_COUNTS" ]; then
-  log "ERROR: row counts differ between local and Neon"
-  diff <(echo "$LOCAL_COUNTS") <(echo "$NEON_COUNTS") || true
+# 3. the archive must list every table the database has
+TABLES="$(q "$DATABASE_URL" "select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'")"
+IN_DUMP="$(pg_restore --list "$DUMP.tmp" | grep -c ' TABLE DATA public ' || true)"
+if [ "$IN_DUMP" -lt "$TABLES" ]; then
+  log "ERROR: dump has data for $IN_DUMP of $TABLES tables, keeping the previous backup"
+  rm -f "$DUMP.tmp"
   exit 1
 fi
-log "verified $(echo "$LOCAL_COUNTS" | wc -l | tr -d ' ') tables match"
+mv "$DUMP.tmp" "$DUMP"
+log "dumped $(du -h "$DUMP" | cut -f1) to $DUMP ($IN_DUMP tables)"
 
-# Neon storage warning at 70% of the plan limit
-NEON_MB="$(q "$NEON_BACKUP_URL" "select pg_database_size(current_database())/1024/1024")"
-if [ "$NEON_MB" -gt $((NEON_LIMIT_MB * 70 / 100)) ]; then
-  log "WARNING: Neon copy is ${NEON_MB} MB of ${NEON_LIMIT_MB} MB, plan an upgrade or trim"
-fi
-
-# 5. off-site copy (optional)
-if [ -n "${BACKUP_REMOTE:-}" ]; then
-  rclone copy "$DUMP" "$BACKUP_REMOTE" && log "copied off-site to $BACKUP_REMOTE"
-fi
+# 4. off-site copy on Cloudflare R2
+rclone copy "$DUMP" "$BACKUP_REMOTE"
+log "copied to $BACKUP_REMOTE"
 
 echo "$FINGERPRINT" > "$BACKUP_DIR/.fingerprint"
 date +%s > "$BACKUP_DIR/last-success"
