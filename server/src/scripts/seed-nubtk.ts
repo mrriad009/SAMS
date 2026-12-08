@@ -158,6 +158,10 @@ async function seedRoutine(
 }
 
 async function clearAllStudents() {
+  // Student records are permanent data: wiping them must be an explicit choice, never a side effect of --fresh.
+  if (process.env.ALLOW_DESTRUCTIVE_SEED !== '1') {
+    throw new Error('Refusing to delete all students. Set ALLOW_DESTRUCTIVE_SEED=1 to confirm.');
+  }
   await db.delete(users).where(eq(users.role, 'student'));
 }
 

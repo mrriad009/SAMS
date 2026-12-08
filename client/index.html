@@ -2,10 +2,10 @@
 <html lang="en">
   <head>
     <script>
-      // apply saved/system theme before first paint to avoid a flash
+      // apply saved theme (light by default) before first paint to avoid a flash
       try {
         var t = localStorage.getItem('sams-theme');
-        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
+        if (t === 'dark')
           document.documentElement.classList.add('dark');
       } catch (e) {}
     </script>

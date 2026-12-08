@@ -15,7 +15,14 @@ async function connect(): Promise<NeonHttpDatabase<typeof schema>> {
     ]);
     return drizzleLocal(new PGlite(local), { schema }) as unknown as NeonHttpDatabase<typeof schema>;
   }
-  return drizzle(neon(process.env.DATABASE_URL!), { schema });
+  const url = process.env.DATABASE_URL!;
+  // A Neon URL keeps the serverless HTTP driver; any other Postgres (e.g. on the VPS) uses a normal pooled connection,
+  // which also supports transactions.
+  if (!/\.neon\.tech/.test(url)) {
+    const [{ default: pg }, { drizzle: drizzlePg }] = await Promise.all([import('pg'), import('drizzle-orm/node-postgres')]);
+    return drizzlePg(new pg.Pool({ connectionString: url, max: 10 }), { schema }) as unknown as NeonHttpDatabase<typeof schema>;
+  }
+  return drizzle(neon(url), { schema });
 }
 
 export const db = await connect();

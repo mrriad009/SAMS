@@ -104,7 +104,3 @@ export async function listAuditLogs(opts: { limit?: number; before?: string; q?:
   return { items: rows.slice(0, limit), nextBefore: hasMore ? rows[limit - 1].createdAt.toISOString() : null };
 }
 
-/** Keeps the table from growing forever. */
-export async function pruneAuditLogs(days = 180) {
-  await db.delete(auditLogs).where(sql`${auditLogs.createdAt} < now() - (${days} || ' days')::interval`);
-}

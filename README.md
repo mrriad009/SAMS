@@ -58,7 +58,7 @@ The academic structure is configurable, so the same install fits a university (8
 | **Routine** | Weekly class routine. Admins edit everything; a CR edits only their own section. |
 | **Reports** | PDF and Excel exports with summary figures, per-student and per-course sheets, and below-threshold rows highlighted. |
 | **Accounts** | First sign-in with ID and ID, then a forced password change and a verified email (6-digit code). Resets go only to a verified address. |
-| **Activity log** | Admins see every change with who, what and when. Entries older than 180 days are removed daily. |
+| **Activity log** | Admins see every change with who, what and when. Entries are kept permanently. |
 | **Public lookup** | Anyone with a student ID can look up that student's attendance, no sign-in needed. |
 | **Themes** | One design system with light and dark mode and a smooth theme transition. |
 

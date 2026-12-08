@@ -32,7 +32,7 @@ export default function ActivityLogPage() {
       <div className="page-header">
         <div>
           <h2 className="font-display text-3xl font-semibold tracking-tight">Activity log</h2>
-          <p className="text-sm text-muted-foreground sm:text-base">Who changed what, and when. Entries are kept for 180 days.</p>
+          <p className="text-sm text-muted-foreground sm:text-base">Who changed what, and when. Entries are kept permanently.</p>
         </div>
       </div>
 

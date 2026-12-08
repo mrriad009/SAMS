@@ -1,4 +1,3 @@
-import { pruneAuditLogs } from './audit.service.js';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../config/db.js';
 import { classRoutine, courses, students } from '../models/schema.js';
@@ -28,7 +27,6 @@ async function tick() {
     if (today !== lastDay) {
       lastDay = today;
       reminded = new Set();
-      await pruneAuditLogs();
       await applyAcademicStructure(); // students and CRs move to their new term on rollover dates
     }
 
