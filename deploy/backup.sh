@@ -14,7 +14,11 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-if [ -f "$ROOT/.env" ]; then set -a; . "$ROOT/.env"; set +a; fi
+# Read only the keys we need: .env holds values like `Name <a@b>` that a shell cannot source.
+env_get() { [ -f "$ROOT/.env" ] && sed -n "s/^$1=//p" "$ROOT/.env" | tail -1 | sed 's/^"\(.*\)"$/\1/'; }
+for k in DATABASE_URL BACKUP_REMOTE BACKUP_DIR; do
+  [ -z "${!k:-}" ] && v="$(env_get "$k" || true)" && [ -n "$v" ] && export "$k=$v"
+done
 
 : "${DATABASE_URL:?DATABASE_URL is not set}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/sams}"
