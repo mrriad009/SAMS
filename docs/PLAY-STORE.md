@@ -6,16 +6,20 @@ Package `online.samsbd.app`, version 1.0.0 (versionCode 3). Release builds are s
 
 Pick one.
 
-**A. On this PC** (needs Android Studio's SDK and a JDK 17, about 6 GB):
+**A. On this PC.** JDK 17 is in `F:\Android\jdk17` and the Android SDK (platform 36, build-tools 36, NDK 27.1) in `F:\Android\Sdk`. A full build takes about 10 minutes.
 
 ```powershell
+$env:JAVA_HOME = 'F:\Android\jdk17'; $env:ANDROID_HOME = 'F:\Android\Sdk'; $env:GRADLE_USER_HOME = 'F:\Android\gradle'; $env:NODE_ENV = 'production'
 cd F:\SAMS\mobile
 npx expo prebuild --platform android --clean
+Set-Content android\local.properties 'sdk.dir=F:/Android/Sdk'
 cd android
-.\gradlew bundleRelease
+.\gradlew assembleRelease bundleRelease
 ```
 
-The bundle is `mobile/android/app/build/outputs/bundle/release/app-release.aab`.
+The bundle is `mobile/android/app/build/outputs/bundle/release/app-release.aab` (the APK next to it installs directly on a phone). The 1.0.0 build (versionCode 3) is saved in `mobile/dist/`. Use forward slashes in `local.properties`: backslashes are read as escapes and the build fails with "volume label syntax is incorrect".
+
+To try it on the emulator: `F:\Android\Sdk\emulator\emulator.exe -avd sams -dns-server 1.1.1.1` (without `-dns-server` the emulator often cannot resolve names on this PC), then `F:\Android\Sdk\platform-tools\adb.exe install -r <apk>`.
 
 **B. In Expo's cloud (EAS Build)** (needs a free Expo account, no SDK on the PC):
 
