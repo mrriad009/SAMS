@@ -16,7 +16,7 @@ export default function Setup() {
   const insets = useSafeAreaInsets();
   const c = useTheme();
   const { change } = useLocalSearchParams<{ change?: string }>();
-  const { user, patchUser, skipEmail, emailSkipped, signOut } = useAuth();
+  const { user, ready, patchUser, skipEmail, emailSkipped, signOut } = useAuth();
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,6 +35,7 @@ export default function Setup() {
     return () => clearTimeout(t);
   }, [wait]);
 
+  if (!ready) return null;
   if (!user) return <Redirect href="/welcome" />;
   const needsPassword = !!user.mustChangePassword;
   const changingEmail = change === 'email';

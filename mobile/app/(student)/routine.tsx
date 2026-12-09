@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { get } from '../../src/api';
@@ -11,6 +11,7 @@ export default function StudentRoutine() {
   const c = useTheme();
   const today = isoDay();
   const [day, setDay] = useState(today);
+  const strip = useRef<ScrollView>(null);
   const routine = useQuery({ queryKey: ['routine'], queryFn: get<Slot[]>('/student/routine') });
   const all = routine.data ?? [];
   const slots = all.filter((s) => s.dayOfWeek === day).sort((a, b) => a.startTime.localeCompare(b.startTime));
@@ -18,10 +19,13 @@ export default function StudentRoutine() {
 
   return (
     <Screen title="Routine" refreshing={routine.isRefetching} onRefresh={routine.refetch}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} style={{ marginHorizontal: -space.xl }}>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} style={{ marginHorizontal: -space.xl }}>
         <View style={{ width: space.xl - space.sm }} />
         {WEEK_DAYS.map((d) => (
-          <Chip key={d.value} label={d.value === today ? `${d.short} · Today` : d.short} count={perDay(d.value) || undefined} active={d.value === day} onPress={() => setDay(d.value)} />
+          // bring today's chip into view: late-week days sit off-screen on narrow phones
+          <View key={d.value} onLayout={d.value === today ? (e) => strip.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - space.xl), animated: false }) : undefined}>
+            <Chip label={d.value === today ? `${d.short} · Today` : d.short} count={perDay(d.value) || undefined} active={d.value === day} onPress={() => setDay(d.value)} />
+          </View>
         ))}
         <View style={{ width: space.xl - space.sm }} />
       </ScrollView>

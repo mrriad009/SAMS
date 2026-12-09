@@ -6,7 +6,7 @@ import { tab, useTabStyle } from '../../src/tabs';
 
 export default function StudentTabs() {
   const screenOptions = useTabStyle();
-  const { user, emailSkipped } = useAuth();
+  const { user, ready, emailSkipped } = useAuth();
   const { data: unread } = useQuery({
     queryKey: ['unread'],
     queryFn: get<{ count: number }>('/student/notifications/unread-count'),
@@ -14,6 +14,7 @@ export default function StudentTabs() {
     refetchInterval: 60_000,
   });
 
+  if (!ready) return null; // saved session still loading (cold start from a deep link or notification)
   if (!user) return <Redirect href="/welcome" />;
   const home = homeFor(user, emailSkipped);
   if (home !== '/(student)/home') return <Redirect href={home} />;

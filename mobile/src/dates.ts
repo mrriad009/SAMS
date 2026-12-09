@@ -16,6 +16,18 @@ export const WEEK_DAYS = [
   { value: 5, short: 'Fri' },
 ];
 
+/** "14:10:00" → minutes since midnight */
+export const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** Today's class that is running now, or starts within `lead` minutes (staff open the app just before class). */
+export function classNow<T extends { dayOfWeek: number; startTime: string; endTime: string }>(slots: T[], d = new Date(), lead = 15): T | undefined {
+  const now = d.getHours() * 60 + d.getMinutes();
+  return slots
+    .filter((s) => s.dayOfWeek === isoDay(d))
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    .find((s) => minutes(s.startTime) - lead <= now && now < minutes(s.endTime));
+}
+
 /** "14:10:00" → "2:10 PM" */
 export function clock(time: string) {
   const [h, m] = time.split(':').map(Number);

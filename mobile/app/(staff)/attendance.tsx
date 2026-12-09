@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage, get } from '../../src/api';
 import { useAuth } from '../../src/auth';
-import { todayKey } from '../../src/dates';
+import { classNow, todayKey } from '../../src/dates';
 import { enqueueAttendance, listPending, submitAttendance, useOnline, usePending } from '../../src/offline';
 import { fonts, statusColor, useTheme } from '../../src/theme';
 import { Avatar, Badge, Button, Card, Chip, Empty, Field, H2, Muted, Pressy, Screen, SkeletonCard, space, success, tap } from '../../src/ui';
@@ -58,6 +58,19 @@ export default function TakeAttendance() {
     if (!online) return;
     courses.data?.forEach((k) => void qc.prefetchQuery({ queryKey: ['enrolled', k.id], queryFn: get<Enrolled[]>(`/admin/courses/${k.id}/students`) }));
   }, [courses.data, online, qc]);
+
+  // Open on the class that is on right now, so a CR in the classroom is one tap from marking.
+  const routine = useQuery({
+    queryKey: ['staff-routine', semester, p?.department],
+    queryFn: get<{ courseId: string; semester: number; section: string | null; dayOfWeek: number; startTime: string; endTime: string }[]>('/admin/routine', { semester, department: p?.department }),
+    enabled: semester != null,
+  });
+  useEffect(() => {
+    if (course || !courses.data || !routine.data) return;
+    const slot = classNow(routine.data.filter((s) => s.semester === semester && (!s.section || s.section === section)));
+    const match = slot && courses.data.find((k) => k.id === slot.courseId);
+    if (match) setCourse(match);
+  }, [course, courses.data, routine.data, semester, section]);
 
   const sessions = useQuery({
     queryKey: ['sessions', course?.id, date],

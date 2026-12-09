@@ -6,7 +6,8 @@ import { tab, useTabStyle } from '../../src/tabs';
 export default function StaffTabs() {
   const screenOptions = useTabStyle();
   const pending = usePending();
-  const { user, emailSkipped } = useAuth();
+  const { user, ready, emailSkipped } = useAuth();
+  if (!ready) return null; // saved session still loading (cold start from a deep link or notification)
   if (!user) return <Redirect href="/welcome" />;
   const home = homeFor(user, emailSkipped);
   if (home !== '/(staff)/attendance') return <Redirect href={home} />;

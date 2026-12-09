@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { get } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { outlookText } from '../../src/attendance';
-import { clock, isoDay, plain, shortDate } from '../../src/dates';
+import { clock, isoDay, minutes, plain, shortDate } from '../../src/dates';
 import { fonts, useTheme } from '../../src/theme';
 import { Avatar, LoadError, Badge, Card, Empty, FadeIn, H2, IconBubble, Muted, Pressy, Screen, Skeleton, SkeletonCard, space, type IconName } from '../../src/ui';
 
@@ -19,7 +19,6 @@ export interface Summary {
 export interface Slot { id: string; dayOfWeek: number; startTime: string; endTime: string; roomNumber?: string | null; courseCode: string; courseName: string; teacherAcronym?: string | null }
 export interface Announcement { id: string; title: string; content: string; isPinned: boolean; createdAt: string; authorName?: string }
 
-const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const greeting = () => {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';

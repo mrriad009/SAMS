@@ -292,7 +292,7 @@ export function Field({ label, icon, error, hint, right, ...props }: TextInputPr
           selectionColor={c.primary}
           onFocus={(e) => (setFocused(true), props.onFocus?.(e))}
           onBlur={(e) => (setFocused(false), props.onBlur?.(e))}
-          style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.text, paddingVertical: 14 }}
+          style={{ flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 16, color: c.text, paddingVertical: 14 }}
           {...props}
         />
         {right}

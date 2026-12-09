@@ -1,6 +1,6 @@
 import axios from 'axios';
 import Constants from 'expo-constants';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './secureStore';
 
 // Override with EXPO_PUBLIC_API_URL for a local backend, e.g. http://192.168.x.x:5005/api/v1
 export const API_URL: string =
