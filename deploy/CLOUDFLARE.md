@@ -36,13 +36,13 @@ Postgres listens on localhost only by default; keep it that way.
 ### 3. Move the data from Neon (skip if production already runs on the VPS database)
 `pg_dump` must be the same or newer major version as Neon's server (`psql "$NEON_URL" -Atc 'show server_version'`). If it is older, install the matching client from apt.postgresql.org.
 ```bash
-cd /var/www/samsbd.online          # the project folder on the VPS
+cd /root/SAMS                      # the project folder on the VPS
 pm2 stop attendance-api            # nothing is written during the copy
 NEON_URL='postgresql://...neon.tech/...?sslmode=require' \
 DATABASE_URL='postgresql://sams:CHOOSE-A-PASSWORD@127.0.0.1:5432/sams' \
   bash deploy/migrate-from-neon.sh
 ```
-It stops with an error if any table's row count differs. Then edit `server/.env` (template: `deploy/.env.production.example`):
+It stops with an error if any table's row count differs. Then edit `/root/SAMS/.env` (template: `deploy/.env.production.example`):
 `DATABASE_URL` (VPS database), `SERVER_URL=https://api.samsbd.online`, `EDGE_PROXY_KEY`, `BACKUP_REMOTE=r2:sams-backups`.
 
 ### 4. API on api.samsbd.online

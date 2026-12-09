@@ -25,4 +25,4 @@ if ! diff <(q "$NEON_URL" "$COUNT_SQL order by 1") <(q "$DATABASE_URL" "$COUNT_S
   echo "ERROR: row counts differ between Neon and the VPS database (lines above)." >&2
   exit 1
 fi
-echo "Copied: every table has the same row count on both sides. Point DATABASE_URL in server/.env at the VPS database."
+echo "Copied: every table has the same row count on both sides. Point DATABASE_URL in the project's .env at the VPS database."

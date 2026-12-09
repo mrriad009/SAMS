@@ -1,5 +1,5 @@
 # Cloudflare Pages project for the web app. Deploy: npm run deploy (after `npx wrangler login`).
-# Secret, set once: npx wrangler pages secret put EDGE_PROXY_KEY --project-name sams   (same value as EDGE_PROXY_KEY in server/.env)
+# Secret, set once: npx wrangler pages secret put EDGE_PROXY_KEY --project-name sams   (same value as EDGE_PROXY_KEY in the project's .env on the VPS)
 name = "sams"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"

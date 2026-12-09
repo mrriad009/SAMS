@@ -10,7 +10,7 @@ echo "=== Port 3003 (must be free) ==="
 if sudo ss -tlnp 2>/dev/null | grep -q ':3003 '; then
   echo "WARNING: Port 3003 is already in use:"
   sudo ss -tlnp | grep ':3003 '
-  echo "Change PORT in server/.env and ecosystem.config.cjs, then update nginx upstream."
+  echo "Change PORT in .env and ecosystem.config.cjs, then update nginx upstream."
   exit 1
 else
   echo "OK — port 3003 is free"

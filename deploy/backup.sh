@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-# Daily backup, run from cron on the VPS:  0 2 * * * /var/www/samsbd.online/deploy/backup.sh >> /var/log/sams-backup.log 2>&1
+# Daily backup, run from cron on the VPS:  0 2 * * * /root/SAMS/deploy/backup.sh >> /var/log/sams-backup.log 2>&1
 #
 #   1. skips if nothing was written since the last run (still makes one copy a week)
 #   2. dumps the local database to a dated file (kept permanently on the 1st of each month, 30 days otherwise)
 #   3. checks the dump can be read back (pg_restore --list), so a broken file never replaces a good one
-#   4. uploads it to Cloudflare R2 with rclone, which checks the upload against the local file
+#   4. uploads it to Cloudflare R2 with rclone (when BACKUP_REMOTE is set), which checks the upload against the local file
 #
 # Needs: pg_dump, pg_restore, psql (apt install postgresql-client) and rclone with an R2 remote
-# (see deploy/CLOUDFLARE.md). Settings come from server/.env or the environment:
+# (see deploy/CLOUDFLARE.md). Settings come from the project's .env or the environment:
 #   DATABASE_URL     the live (local) database
-#   BACKUP_REMOTE    rclone target, e.g. r2:sams-backups
+#   BACKUP_REMOTE    rclone target, e.g. r2:sams-backups; without it dumps stay on this server only
 #   BACKUP_DIR       default /var/backups/sams
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-if [ -f "$ROOT/server/.env" ]; then set -a; . "$ROOT/server/.env"; set +a; fi
+if [ -f "$ROOT/.env" ]; then set -a; . "$ROOT/.env"; set +a; fi
 
 : "${DATABASE_URL:?DATABASE_URL is not set}"
-: "${BACKUP_REMOTE:?BACKUP_REMOTE is not set (e.g. r2:sams-backups)}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/sams}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 mkdir -p "$BACKUP_DIR"
@@ -50,8 +49,12 @@ mv "$DUMP.tmp" "$DUMP"
 log "dumped $(du -h "$DUMP" | cut -f1) to $DUMP ($IN_DUMP tables)"
 
 # 4. off-site copy on Cloudflare R2
-rclone copy "$DUMP" "$BACKUP_REMOTE"
-log "copied to $BACKUP_REMOTE"
+if [ -n "${BACKUP_REMOTE:-}" ]; then
+  rclone copy "$DUMP" "$BACKUP_REMOTE"
+  log "copied to $BACKUP_REMOTE"
+else
+  log "WARNING: BACKUP_REMOTE is not set, the dump is only on this server"
+fi
 
 echo "$FINGERPRINT" > "$BACKUP_DIR/.fingerprint"
 date +%s > "$BACKUP_DIR/last-success"

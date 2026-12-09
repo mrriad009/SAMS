@@ -73,7 +73,7 @@ pm2 list
 pm2 list && sudo ss -tlnp | grep node
 ```
 
-If port **3003** is already taken, change `PORT` in `server/.env` and `ecosystem.config.cjs`, then update the `upstream` port in both nginx configs.
+If port **3003** is already taken, change `PORT` in `.env` and `ecosystem.config.cjs`, then update the `upstream` port in both nginx configs.
 
 ## How nginx keeps sites isolated
 
