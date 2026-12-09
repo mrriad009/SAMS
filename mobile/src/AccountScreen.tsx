@@ -113,6 +113,7 @@ export default function AccountScreen() {
         />
         {isStudent && <ListRow icon="calendar" label="Leave requests" onPress={() => router.push('/leave')} />}
         <ListRow icon="globe" label="Open the website" value="samsbd.online" onPress={() => void Linking.openURL('https://samsbd.online')} />
+        <ListRow icon="shield" label="Privacy policy" onPress={() => void Linking.openURL('https://samsbd.online/privacy')} />
       </ListGroup>
       {!user?.emailVerifiedAt && <Muted style={{ fontSize: 13, marginTop: -space.sm, marginLeft: space.xs }}>Without a verified email, alerts and password resets cannot reach you.</Muted>}
 

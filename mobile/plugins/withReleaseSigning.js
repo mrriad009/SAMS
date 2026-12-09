@@ -15,7 +15,8 @@ module.exports = (config) =>
         samsUpload {
             def p = new Properties()
             file("${props.replace(/\\/g, '/')}").withInputStream { p.load(it) }
-            storeFile file(p['storeFile'])
+            // the keystore sits next to keystore.properties; only its file name is used, so any machine works
+            storeFile file("${path.dirname(props).replace(/\\/g, '/')}/" + new File(p['storeFile']).name)
             storePassword p['storePassword']
             keyAlias p['keyAlias']
             keyPassword p['keyPassword']

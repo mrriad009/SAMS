@@ -157,7 +157,11 @@ Responses use one envelope: `{ success, data?, message?, meta? }`.
 
 ## Deployment
 
-The website runs on Cloudflare Pages at `samsbd.online`. The API and its Postgres database run on a VPS behind Cloudflare at `api.samsbd.online`, and daily backups go to Cloudflare R2. Setup, everyday deploys and rollback are in [`deploy/CLOUDFLARE.md`](deploy/CLOUDFLARE.md).
+The website runs on Cloudflare Pages at `samsbd.online`. The API and its Postgres database run on a VPS behind Cloudflare at `api.samsbd.online`, with daily database backups on the server (and optionally to Cloudflare R2). Setup, everyday deploys and rollback are in [`deploy/CLOUDFLARE.md`](deploy/CLOUDFLARE.md).
+
+![SAMS production deployment](docs/deployment.svg)
+
+Publishing the Android app: [`docs/PLAY-STORE.md`](docs/PLAY-STORE.md). Thesis changes since the June draft: [`docs/THESIS-UPDATE.md`](docs/THESIS-UPDATE.md).
 
 ## Roadmap
 

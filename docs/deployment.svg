@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>SAMS production deployment</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#f8fafc"/>
+  <text x="40" y="48" font-size="24" font-weight="700" fill="#0f172a">SAMS in production</text>
+  <text x="40" y="74" font-size="14" fill="#64748b">One API and one database serve the website and the Android app. Everything reaches the server through Cloudflare.</text>
+
+  <!-- clients -->
+  <g>
+    <rect x="40" y="120" width="230" height="110" rx="14" fill="#fff" stroke="#cbd5e1"/>
+    <text x="60" y="152" font-size="16" font-weight="700" fill="#0f172a">Browser</text>
+    <text x="60" y="176" font-size="13" fill="#475569">Admin, teacher, CR, student</text>
+    <text x="60" y="196" font-size="13" fill="#475569">React 19 PWA</text>
+    <text x="60" y="216" font-size="13" fill="#475569">samsbd.online</text>
+
+    <rect x="40" y="400" width="230" height="110" rx="14" fill="#fff" stroke="#cbd5e1"/>
+    <text x="60" y="432" font-size="16" font-weight="700" fill="#0f172a">Android app</text>
+    <text x="60" y="456" font-size="13" fill="#475569">Expo / React Native</text>
+    <text x="60" y="476" font-size="13" fill="#475569">Tokens in Android Keystore</text>
+    <text x="60" y="496" font-size="13" fill="#475569">Offline queue, QR camera</text>
+  </g>
+
+  <!-- cloudflare -->
+  <rect x="330" y="100" width="300" height="440" rx="18" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="350" y="130" font-size="15" font-weight="700" fill="#9a3412">Cloudflare edge</text>
+  <text x="350" y="150" font-size="12" fill="#9a3412">DNS · TLS · proxy · www → apex redirect</text>
+  <rect x="350" y="170" width="260" height="120" rx="12" fill="#fff" stroke="#fdba74"/>
+  <text x="368" y="198" font-size="14" font-weight="700" fill="#0f172a">Pages: samsbd.online</text>
+  <text x="368" y="220" font-size="12" fill="#475569">Static React build (Vite)</text>
+  <text x="368" y="240" font-size="12" fill="#475569">Function proxies /api and /uploads</text>
+  <text x="368" y="260" font-size="12" fill="#475569">and passes the visitor IP with a</text>
+  <text x="368" y="278" font-size="12" fill="#475569">shared key (EDGE_PROXY_KEY)</text>
+  <rect x="350" y="330" width="260" height="90" rx="12" fill="#fff" stroke="#fdba74"/>
+  <text x="368" y="358" font-size="14" font-weight="700" fill="#0f172a">Proxy: api.samsbd.online</text>
+  <text x="368" y="380" font-size="12" fill="#475569">Sends CF-Connecting-IP</text>
+  <text x="368" y="400" font-size="12" fill="#475569">Hides the server's address</text>
+  <rect x="350" y="440" width="260" height="80" rx="12" fill="#fff" stroke="#fdba74" stroke-dasharray="5 4"/>
+  <text x="368" y="468" font-size="14" font-weight="700" fill="#0f172a">R2: sams-backups</text>
+  <text x="368" y="490" font-size="12" fill="#475569">Off-site copy of each dump</text>
+  <text x="368" y="508" font-size="12" fill="#475569">(optional)</text>
+
+  <!-- vps -->
+  <rect x="690" y="100" width="300" height="440" rx="18" fill="#eef2ff" stroke="#a5b4fc"/>
+  <text x="710" y="130" font-size="15" font-weight="700" fill="#3730a3">VPS · Ubuntu 22.04</text>
+  <text x="710" y="150" font-size="12" fill="#3730a3">shared with other projects, left untouched</text>
+  <rect x="710" y="170" width="260" height="70" rx="12" fill="#fff" stroke="#a5b4fc"/>
+  <text x="728" y="198" font-size="14" font-weight="700" fill="#0f172a">nginx + Let's Encrypt</text>
+  <text x="728" y="220" font-size="12" fill="#475569">Trusts only Cloudflare IP ranges</text>
+  <rect x="710" y="260" width="260" height="110" rx="12" fill="#fff" stroke="#a5b4fc"/>
+  <text x="728" y="288" font-size="14" font-weight="700" fill="#0f172a">attendance-api (pm2) :3003</text>
+  <text x="728" y="310" font-size="12" fill="#475569">Express 5 · TypeScript · Zod</text>
+  <text x="728" y="330" font-size="12" fill="#475569">/api for web · /api/v1 for app</text>
+  <text x="728" y="350" font-size="12" fill="#475569">JWT · roles · audit log · scheduler</text>
+  <rect x="710" y="390" width="260" height="70" rx="12" fill="#fff" stroke="#a5b4fc"/>
+  <text x="728" y="418" font-size="14" font-weight="700" fill="#0f172a">PostgreSQL 14</text>
+  <text x="728" y="440" font-size="12" fill="#475569">127.0.0.1 only · Drizzle ORM</text>
+  <rect x="710" y="475" width="260" height="50" rx="12" fill="#fff" stroke="#a5b4fc"/>
+  <text x="728" y="505" font-size="12" fill="#475569">cron 02:00 · backup.sh (pg_dump)</text>
+
+  <!-- services -->
+  <rect x="1030" y="170" width="140" height="290" rx="14" fill="#fff" stroke="#cbd5e1"/>
+  <text x="1046" y="198" font-size="14" font-weight="700" fill="#0f172a">Services</text>
+  <text x="1046" y="228" font-size="12" fill="#475569">Firebase FCM</text>
+  <text x="1046" y="246" font-size="11" fill="#94a3b8">app push</text>
+  <text x="1046" y="276" font-size="12" fill="#475569">Web Push</text>
+  <text x="1046" y="294" font-size="11" fill="#94a3b8">browser push</text>
+  <text x="1046" y="324" font-size="12" fill="#475569">Resend</text>
+  <text x="1046" y="342" font-size="11" fill="#94a3b8">email codes</text>
+  <text x="1046" y="372" font-size="12" fill="#475569">Cloudinary</text>
+  <text x="1046" y="390" font-size="11" fill="#94a3b8">profile photos</text>
+  <text x="1046" y="420" font-size="12" fill="#475569">Twilio</text>
+  <text x="1046" y="438" font-size="11" fill="#94a3b8">SMS (optional)</text>
+
+  <!-- arrows -->
+  <g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M270 175 H348"/>
+    <path d="M270 200 C310 200 310 375 348 375"/>
+    <path d="M270 455 C310 455 310 385 348 385"/>
+    <path d="M610 230 C650 230 650 205 708 205"/>
+    <path d="M610 375 C650 375 650 215 708 215"/>
+    <path d="M840 240 V258"/>
+    <path d="M840 370 V388"/>
+    <path d="M970 315 H1028"/>
+    <path d="M710 500 C650 500 650 480 612 480"/>
+  </g>
+  <text x="626" y="198" font-size="11" fill="#64748b">HTTPS</text>
+  <text x="640" y="580" font-size="12" fill="#64748b" text-anchor="middle">Website: samsbd.online · API: api.samsbd.online · Android: online.samsbd.app</text>
+</svg>

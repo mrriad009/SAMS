@@ -26,6 +26,7 @@ export default defineConfig({
       workbox: {
         importScripts: ['push-handler.js'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/privacy/, /^\/api\//, /^\/uploads\//], // real pages and the API proxy, not the SPA
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
       },
       devOptions: { enabled: true },
