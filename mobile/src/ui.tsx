@@ -155,11 +155,12 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const c = useTheme();
   const [footerHeight, setFooterHeight] = useState(0);
+  const online = useOnline();
   return (
     <Backdrop>
       <OfflineBanner top={insets.top} />
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + space.lg, paddingBottom: space.xxxl + footerHeight, paddingHorizontal: space.xl, gap: space.lg }}
+        contentContainerStyle={{ paddingTop: (online ? insets.top : 0) + space.lg, paddingBottom: space.xxxl + footerHeight, paddingHorizontal: space.xl, gap: space.lg }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.primary} colors={[c.primary]} /> : undefined}
       >
         {header ?? (title ? (
@@ -175,6 +176,8 @@ export function Screen({
         ) : null)}
         {children}
       </ScrollView>
+      {/* keeps scrolled content from running under the clock and battery icons */}
+      {online && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: c.gradient[0] }} />}
       {footer && (
         <View
           onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
@@ -251,9 +254,11 @@ export function Button({
   haptic?: boolean;
 }) {
   const c = useTheme();
-  const bg = { primary: c.ink, brand: c.primary, outline: c.surface, ghost: 'transparent' }[variant];
-  const fg = variant === 'primary' ? c.onInk : variant === 'brand' ? '#fff' : c.text;
   const off = disabled || loading;
+  // a filled button that cannot be pressed yet turns a quiet grey instead of a muddy see-through black
+  const muted = disabled && !loading && (variant === 'primary' || variant === 'brand');
+  const bg = muted ? c.track : { primary: c.ink, brand: c.primary, outline: c.surface, ghost: 'transparent' }[variant];
+  const fg = muted ? c.faint : variant === 'primary' ? c.onInk : variant === 'brand' ? '#fff' : c.text;
   return (
     <Pressy
       accessibilityRole="button"
@@ -264,7 +269,7 @@ export function Button({
         onPress();
       }}
       disabled={off}
-      style={[s.button, { backgroundColor: bg, borderColor: variant === 'outline' ? c.border : 'transparent', opacity: off ? 0.45 : 1 }]}
+      style={[s.button, { backgroundColor: bg, borderColor: variant === 'outline' ? c.border : 'transparent', opacity: off && !muted ? 0.45 : 1 }]}
     >
       {loading ? (
         <ActivityIndicator color={fg} />
@@ -466,7 +471,7 @@ export function ListRow({ icon, label, value, onPress, tint, destructive }: { ic
       <IconBubble icon={icon} color={color} size={32} />
       <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, color: destructive ? c.danger : c.text }}>{label}</Text>
       {!!value && (
-        <Text numberOfLines={1} style={{ maxWidth: '50%', fontFamily: fonts.regular, fontSize: 14, color: c.muted }}>
+        <Text numberOfLines={2} style={{ maxWidth: '55%', textAlign: 'right', fontFamily: fonts.regular, fontSize: 14, color: c.muted }}>
           {value}
         </Text>
       )}

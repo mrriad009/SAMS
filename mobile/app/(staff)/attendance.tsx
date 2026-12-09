@@ -67,7 +67,8 @@ export default function TakeAttendance() {
   });
   useEffect(() => {
     if (course || !courses.data || !routine.data) return;
-    const slot = classNow(routine.data.filter((s) => s.semester === semester && (!s.section || s.section === section)));
+    // CRs often take the register right after class, so a class that ended in the last 30 minutes still counts
+    const slot = classNow(routine.data.filter((s) => s.semester === semester && (!s.section || s.section === section)), new Date(), 15, 30);
     const match = slot && courses.data.find((k) => k.id === slot.courseId);
     if (match) setCourse(match);
   }, [course, courses.data, routine.data, semester, section]);

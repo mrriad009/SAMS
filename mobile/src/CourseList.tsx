@@ -31,7 +31,7 @@ export function CourseList({ courses, threshold, onPress, selected }: { courses:
               <Bar value={k.total ? k.percentage : 0} color={color} />
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Muted style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>
-                  {k.present} of {k.total} attended
+                  {k.total ? `${k.present} of ${k.total} attended` : 'No classes recorded yet'}
                 </Muted>
                 {k.total > 0 && <Badge label={note} color={need > 0 ? color : c.success} icon={need > 0 ? 'trending-up' : 'check'} />}
               </View>

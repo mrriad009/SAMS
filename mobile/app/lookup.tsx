@@ -67,6 +67,9 @@ export default function Lookup() {
                   {data.profile.studentId} · Semester {data.profile.semester} · Section {data.profile.section}
                 </Muted>
               </View>
+              {overall.total === 0 ? (
+                <Muted>No classes recorded yet this semester.</Muted>
+              ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
                 <Ring value={overall.percentage} color={attendanceColor(overall.percentage, threshold, c)} size={104} />
                 <View style={{ flex: 1, gap: space.sm }}>
@@ -77,6 +80,7 @@ export default function Lookup() {
                   <Muted style={{ fontSize: 13 }}>{outlookText(overall.present, overall.total, threshold)}</Muted>
                 </View>
               </View>
+              )}
             </Card>
           </FadeIn>
           <CourseList courses={data.attendance.courses} threshold={threshold} />

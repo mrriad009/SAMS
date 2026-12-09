@@ -100,7 +100,7 @@ export default function StudentHome() {
               <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.18)', paddingTop: space.md }}>
                 <Stat value={summary.data?.courses.length ?? 0} label="Courses" />
                 <Stat value={behind} label={`Below ${threshold}%`} />
-                <Stat value={left} label="Classes left today" />
+                <Stat value={left} label={left === 1 ? 'Class left today' : 'Classes left today'} />
               </View>
             )}
           </LinearGradient>
@@ -142,7 +142,7 @@ export default function StudentHome() {
                         {clock(s.startTime)} – {clock(s.endTime)} · Room {s.roomNumber ?? '—'}
                       </Muted>
                     </View>
-                    {live ? <Badge label="Now" color={c.success} /> : s.id === nextId ? <Badge label="Next" color={c.primary} /> : done ? <Feather name="check" size={16} color={c.muted} /> : null}
+                    {live ? <Badge label="Now" color={c.success} /> : s.id === nextId ? <Badge label="Next" color={c.primary} /> : done ? <Muted style={{ fontSize: 12 }}>Ended</Muted> : null}
                   </View>
                 </View>
               );

@@ -1,5 +1,26 @@
 const fs = require('fs');
-const { withGradleProperties } = require('expo/config-plugins');
+const { AndroidConfig, withAndroidColors, withAndroidStyles, withGradleProperties } = require('expo/config-plugins');
+
+// System dialogs (sign-out confirm, alerts) take their button colour from colorAccent; the template leaves it teal.
+const BRAND = '#2F6BFF';
+const withBrandColors = (config) =>
+  withAndroidStyles(
+    withAndroidColors(config, (mod) => {
+      for (const name of ['colorPrimary', 'colorAccent']) {
+        mod.modResults = AndroidConfig.Colors.assignColorValue(mod.modResults, { name, value: BRAND });
+      }
+      return mod;
+    }),
+    (mod) => {
+      mod.modResults = AndroidConfig.Styles.assignStylesValue(mod.modResults, {
+        add: true,
+        parent: AndroidConfig.Styles.getAppThemeGroup(),
+        name: 'colorAccent',
+        value: '@color/colorAccent',
+      });
+      return mod;
+    }
+  );
 
 // R8 runs out of Metaspace with the template's 512 MB when shrinking the release build.
 const withGradleMemory = (config) =>
@@ -22,7 +43,7 @@ module.exports = ({ config }) => {
     ...config,
     // google-services.json comes from the Firebase console and is what lets the app receive push
     android: { ...config.android, ...(fs.existsSync('./google-services.json') && { googleServicesFile: './google-services.json' }) },
-    plugins: [...plugins, ['expo-notifications', { color: '#2F6BFF' }], './plugins/withReleaseSigning', withGradleMemory],
+    plugins: [...plugins, ['expo-notifications', { color: '#2F6BFF' }], './plugins/withReleaseSigning', withGradleMemory, withBrandColors],
     extra: { ...config.extra, apiUrl: local || config.extra.apiUrl },
   };
 };

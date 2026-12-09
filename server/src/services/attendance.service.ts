@@ -257,7 +257,8 @@ async function notifyMarkedStudents(
     }
 
     const title = change.status === 'present' ? 'Marked present' : 'Attendance updated';
-    const message = `You are marked ${labels[change.status]} for ${session.courseCode} on ${session.date}.`;
+    const day = new Date(`${session.date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const message = `You are marked ${labels[change.status]} for ${session.courseCode} on ${day}.`;
     try {
       const { notifyStudentMark } = await import('./alert.service.js');
       await notifyStudentMark(student.userId, { title, message, referenceId: sessionId });
