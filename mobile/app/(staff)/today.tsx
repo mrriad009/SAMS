@@ -6,7 +6,7 @@ import { get } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { classNow, clock, isoDay, minutes } from '../../src/dates';
 import { fonts, useTheme } from '../../src/theme';
-import { Avatar, Card, Empty, H2, HeaderButton, ListGroup, ListRow, Muted, Pressy, Screen, SkeletonCard, space, useCountUp } from '../../src/ui';
+import { Avatar, Card, Empty, H2, ListGroup, ListRow, Muted, Pressy, Screen, SkeletonCard, space, useCountUp, radius } from '../../src/ui';
 
 interface Dashboard { totalStudents: number; totalCourses: number; todaySessions: number }
 interface RoutineSlot { id: string; courseId: string; courseCode: string; semester: number; section: string | null; dayOfWeek: number; startTime: string; endTime: string; roomNumber?: string | null; teacherAcronym?: string | null }
@@ -52,7 +52,6 @@ export default function StaffToday() {
               {user?.name}
             </Text>
           </View>
-          <HeaderButton icon="inbox" label={`Leave requests${pending ? `, ${pending} waiting` : ''}`} dot={pending > 0} onPress={() => router.push('/leave-inbox')} />
         </View>
       }
       refreshing={stats.isRefetching}
@@ -65,16 +64,16 @@ export default function StaffToday() {
           <NowCard slot={live ?? next} live={!!live} onTake={(s) => open('/(staff)/attendance', s)} onQr={(s) => open('/session-qr', s)} />
         ))}
 
-      <View style={{ flexDirection: 'row', gap: space.md }}>
+      {/* three figures in one card: they are one summary, not three things to compare */}
+      <Card style={{ flexDirection: 'row', paddingHorizontal: 0, paddingVertical: space.lg }}>
         <Stat label="Students" value={stats.data?.totalStudents} />
-        <Stat label="Courses" value={stats.data?.totalCourses} />
-        <Stat label="Classes today" value={isCr ? (routine.data ? today.length : undefined) : stats.data?.todaySessions} />
-      </View>
+        <Stat label="Courses" value={stats.data?.totalCourses} divider />
+        <Stat label="Classes today" value={isCr ? (routine.data ? today.length : undefined) : stats.data?.todaySessions} divider />
+      </Card>
 
       <ListGroup title="Manage">
         <ListRow icon="inbox" label="Leave requests" value={pending ? `${pending} waiting` : 'All reviewed'} tint={pending ? c.warning : c.success} onPress={() => router.push('/leave-inbox')} />
         <ListRow icon="volume-2" label="Announcements" onPress={() => router.push('/announce')} />
-        <ListRow icon="check-square" label="Take attendance" onPress={() => router.push('/(staff)/attendance')} />
         <ListRow icon="users" label="Students" onPress={() => router.push('/students')} />
         <ListRow icon="bar-chart-2" label="Reports" value="PDF, Excel" onPress={() => router.push('/reports')} />
         <ListRow icon="calendar" label="Routine" onPress={() => router.push('/class-routine')} />
@@ -130,7 +129,7 @@ function NowCard({ slot, live, onTake, onQr }: { slot?: RoutineSlot; live: boole
     );
   }
   return (
-    <View style={{ borderRadius: 24, backgroundColor: c.ink, padding: space.xl, gap: space.lg }}>
+    <View style={{ borderRadius: radius.xl, backgroundColor: c.ink, padding: space.xl, gap: space.lg }}>
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {live && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#4ADE80' }} />}
@@ -155,15 +154,15 @@ function NowCard({ slot, live, onTake, onQr }: { slot?: RoutineSlot; live: boole
   );
 }
 
-function Stat({ label, value }: { label: string; value?: number }) {
+function Stat({ label, value, divider }: { label: string; value?: number; divider?: boolean }) {
   const c = useTheme();
   const n = useCountUp(value ?? 0);
   return (
-    <Card style={{ flex: 1, padding: space.lg, gap: 2 }}>
+    <View style={{ flex: 1, paddingHorizontal: space.lg, gap: 2, borderLeftWidth: divider ? 1 : 0, borderLeftColor: c.divider }}>
       <Text style={{ fontFamily: fonts.display, fontSize: 26, letterSpacing: -0.8, color: c.text, fontVariant: ['tabular-nums'] }}>{value == null ? '–' : n}</Text>
       <Muted style={{ fontSize: 12 }} lines={1}>
         {label}
       </Muted>
-    </Card>
+    </View>
   );
 }

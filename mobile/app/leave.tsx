@@ -7,7 +7,7 @@ import { api, errorMessage, get } from '../src/api';
 import { shortDate, todayKey } from '../src/dates';
 import { useOnline } from '../src/offline';
 import { fonts, useTheme } from '../src/theme';
-import { Badge, Button, Card, Empty, Field, H2, Muted, Screen } from '../src/ui';
+import { Badge, Button, Card, Empty, Field, H2, Muted, Screen, radius } from '../src/ui';
 
 interface Course { id: string; courseCode: string; courseName: string }
 interface Leave { id: string; dateFrom: string; dateTo: string; reason: string; status: 'pending' | 'approved' | 'rejected'; reviewNote?: string | null; courses?: Array<{ courseCode?: string }> }
@@ -78,7 +78,7 @@ export default function LeaveScreen() {
               <Pressable
                 key={k.id}
                 onPress={() => setPicked(on ? picked.filter((x) => x !== k.id) : [...picked, k.id])}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, borderWidth: 1, borderColor: on ? c.primary : c.border, backgroundColor: on ? c.primarySoft : c.surface, paddingHorizontal: 12, paddingVertical: 9 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.md, borderWidth: 1, borderColor: on ? c.primary : c.border, backgroundColor: on ? c.primarySoft : c.surface, paddingHorizontal: 12, paddingVertical: 9 }}
               >
                 <Feather name={on ? 'check-square' : 'square'} size={15} color={on ? c.primary : c.faint} />
                 <Text style={{ fontFamily: fonts.medium, color: c.text }}>{k.courseCode}</Text>

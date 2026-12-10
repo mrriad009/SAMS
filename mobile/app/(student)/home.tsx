@@ -1,7 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
 import { useQuery } from '@tanstack/react-query';
 import { get } from '../../src/api';
@@ -9,7 +8,7 @@ import { useAuth } from '../../src/auth';
 import { outlookText } from '../../src/attendance';
 import { clock, isoDay, minutes, plain, shortDate } from '../../src/dates';
 import { fonts, useTheme } from '../../src/theme';
-import { Avatar, HeaderButton, LoadError, Badge, Card, Empty, FadeIn, H2, IconBubble, Muted, Pressy, Screen, Skeleton, SkeletonCard, space, type IconName } from '../../src/ui';
+import { Avatar, LoadError, Badge, Card, Empty, FadeIn, H2, IconBubble, Muted, Pressy, Screen, Skeleton, SkeletonCard, space, type IconName, radius } from '../../src/ui';
 
 export interface Summary {
   courses: Array<{ courseId: string; courseCode: string; courseName: string; total: number; present: number; percentage: number; belowThreshold: boolean }>;
@@ -55,8 +54,6 @@ export default function StudentHome() {
           {firstName}
         </Text>
       </View>
-      <HeaderButton icon="bell" label={`Inbox${unread.data?.count ? `, ${unread.data.count} unread` : ''}`} dot={!!unread.data?.count} onPress={() => router.push('/(student)/inbox')} />
-      <HeaderButton icon="maximize" label="Scan attendance QR code" solid onPress={() => router.push('/check-in')} />
     </View>
   );
 
@@ -65,7 +62,7 @@ export default function StudentHome() {
       {/* the one number students open the app for, on the brand colour */}
       <FadeIn>
         <Pressy accessibilityRole="button" accessibilityLabel="Overall attendance, open details" onPress={() => router.push('/(student)/attendance')} scaleTo={0.98}>
-          <LinearGradient colors={['#3D7BFF', '#2350E0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, padding: space.xl, gap: space.lg }}>
+          <View style={{ borderRadius: radius.xl, backgroundColor: c.primary, padding: space.xl, gap: space.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: 'rgba(255,255,255,0.85)' }}>Overall attendance</Text>
               <Feather name="chevron-right" size={20} color="rgba(255,255,255,0.8)" />
@@ -102,7 +99,7 @@ export default function StudentHome() {
                 <Stat value={left} label={left === 1 ? 'Class left today' : 'Classes left today'} />
               </View>
             )}
-          </LinearGradient>
+          </View>
         </Pressy>
       </FadeIn>
 

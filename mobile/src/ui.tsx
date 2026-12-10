@@ -42,7 +42,7 @@ export type IconName = keyof typeof Feather.glyphMap;
 
 // 4/8 spacing rhythm and one radius scale shared by every screen.
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
-export const radius = { sm: 10, md: 14, lg: 20, xl: 24, pill: 999 } as const;
+export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
 
 let reduceMotion = false;
 void AccessibilityInfo.isReduceMotionEnabled().then((v) => (reduceMotion = v));
@@ -76,19 +76,21 @@ export const ease = Easing.bezier(0.23, 1, 0.32, 1);
 export const easeInOut = Easing.bezier(0.77, 0, 0.175, 1);
 /** Fade and a short rise, staggered by position; the phone's reduce-motion setting turns it off. */
 export const enter = (i = 0, delayMs?: number) =>
-  FadeInDown.duration(280)
-    .delay(delayMs ?? Math.min(i, 6) * 30)
+  // screens open tens of times a day, so the entrance stays near the edge of notice
+  FadeInDown.duration(150)
+    .delay(delayMs ?? Math.min(i, 6) * 25)
     .easing(ease)
-    .withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] })
+    .withInitialValues({ opacity: 0, transform: [{ translateY: 6 }] })
     .reduceMotion(ReduceMotion.System);
 export const settle = LinearTransition.duration(220).easing(easeInOut).reduceMotion(ReduceMotion.System);
 
 /** Counts up to a number once, like the website's stat figures. */
 export function useCountUp(target: number, duration = 700) {
-  const [n, setN] = useState(reduceMotion ? target : 0);
-  const from = useRef(0);
+  // a screen opened many times a day shows its numbers at once; only a change tweens
+  const [n, setN] = useState(target);
+  const from = useRef(target);
   useEffect(() => {
-    if (reduceMotion) return setN(target);
+    if (reduceMotion || target === from.current) return setN(target);
     const start = Date.now();
     const a = from.current;
     let raf = 0;
@@ -226,7 +228,7 @@ export function Screen({
   const head = header ?? (title ? (
     <Reanimated.View style={[s.header, titleStyle]}>
       <View style={{ flex: 1 }}>
-        {!!eyebrow && <Text style={[s.eyebrow, { color: c.primary }]}>{eyebrow}</Text>}
+        {!!eyebrow && <Text style={[s.eyebrow, { color: c.muted }]}>{eyebrow}</Text>}
         <Text accessibilityRole="header" style={[s.title, { color: c.text }]} numberOfLines={2}>
           {title}
         </Text>
@@ -432,7 +434,7 @@ export function Ring({ value, color, size = 156, label }: { value: number; color
   const r = (size - stroke) / 2;
   const len = 2 * Math.PI * r;
   const shown = useCountUp(value, 800);
-  const p = useSharedValue(reduceMotion ? value : 0);
+  const p = useSharedValue(Math.min(Math.max(value, 0), 100));
   useEffect(() => {
     p.value = reduceMotion ? value : withTiming(Math.min(Math.max(value, 0), 100), { duration: 800, easing: ease });
   }, [p, value]);
@@ -451,7 +453,7 @@ export function Ring({ value, color, size = 156, label }: { value: number; color
 
 export function Bar({ value, color }: { value: number; color: string }) {
   const c = useTheme();
-  const w = useSharedValue(reduceMotion ? value : 0);
+  const w = useSharedValue(Math.max(0, Math.min(value, 100)));
   useEffect(() => {
     const v = Math.max(0, Math.min(value, 100));
     w.value = reduceMotion ? v : withTiming(v, { duration: 600, easing: ease });

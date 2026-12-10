@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errorMessage, saveTokens } from '../src/api';
 import { homeFor, useAuth } from '../src/auth';
-import { Backdrop, Button, Card, Field, Muted, OfflineBanner } from '../src/ui';
+import { Backdrop, Button, Card, Field, Muted, OfflineBanner, radius } from '../src/ui';
 import { fonts, useTheme } from '../src/theme';
 
 const RESEND_SECONDS = 45;
@@ -91,7 +91,7 @@ export default function Setup() {
       <OfflineBanner top={insets.top} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 22, paddingTop: insets.top + 24, gap: 18 }} keyboardShouldPersistTaps="handled">
-          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 52, height: 52, borderRadius: radius.md, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
             <Feather name={needsPassword ? 'shield' : 'mail'} size={24} color={c.primary} />
           </View>
           <View style={{ gap: 6 }}>

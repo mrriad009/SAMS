@@ -8,7 +8,7 @@ import { useAuth } from '../../src/auth';
 import { classNow, todayKey } from '../../src/dates';
 import { enqueueAttendance, listPending, submitAttendance, useOnline, usePending } from '../../src/offline';
 import { fonts, statusColor, useTheme, type Palette } from '../../src/theme';
-import { Badge, Button, Card, Chip, Empty, Field, H2, Muted, Pressy, Screen, SkeletonCard, space, success, tap, ease } from '../../src/ui';
+import { Badge, Button, Card, Chip, Empty, Field, H2, Muted, Pressy, Screen, SkeletonCard, space, success, tap, ease, radius } from '../../src/ui';
 import { useRouter } from 'expo-router';
 
 type Status = 'absent' | 'present' | 'late' | 'excused';
@@ -262,7 +262,7 @@ function StudentTile({ row, status, qr, onPress, c }: { row: SheetRow; status: S
   }));
   return (
     <Pressy accessibilityRole="button" accessibilityLabel={`${row.name}, ${row.studentId}, ${status}`} accessibilityHint="Double tap to change the status" onPress={onPress} scaleTo={0.96} style={{ width: '48%', flexGrow: 1 }}>
-      <Reanimated.View style={[{ borderRadius: 18, borderWidth: 1.5, padding: space.lg, gap: space.xs }, look]}>
+      <Reanimated.View style={[{ borderRadius: radius.lg, borderWidth: 1.5, padding: space.lg, gap: space.xs }, look]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: c.text, fontVariant: ['tabular-nums'] }}>{row.studentId.slice(-4)}</Text>
           {qr && <Text style={{ fontFamily: fonts.semibold, fontSize: 11, color: c.muted }}>QR</Text>}
