@@ -74,10 +74,10 @@ export default function Inbox() {
         </>
       ) : tab === 'alerts' ? (
         !notes.data?.length ? (
-          <Empty icon="bell-off" title="All caught up" text="Alerts about your attendance, leave and classes appear here." />
+          <Empty icon="bell-off" title="All caught up" text="Alerts about your attendance, leave and classes appear here" />
         ) : (
           notes.data.map((n, i) => {
-            const { icon, color } = look(n, c);
+            const { icon } = look(n, c);
             return (
               <FadeIn key={n.id} delay={Math.min(i, 6) * 40}>
                 <Card
@@ -85,7 +85,7 @@ export default function Inbox() {
                   label={`${n.isRead ? '' : 'Unread. '}${n.title}. ${n.message}`}
                   style={{ flexDirection: 'row', gap: space.md, padding: space.lg }}
                 >
-                  <IconBubble icon={icon} color={color} size={40} />
+                  <IconBubble icon={icon} size={40} />
                   <View style={{ flex: 1, gap: 4 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                       <Text style={{ flex: 1, fontFamily: n.isRead ? fonts.medium : fonts.semibold, fontSize: 15, color: c.text }}>{n.title}</Text>
@@ -100,13 +100,13 @@ export default function Inbox() {
           })
         )
       ) : !news.data?.length ? (
-        <Empty icon="volume-2" title="No announcements" text="News from your department and class reps shows here." />
+        <Empty icon="volume-2" title="No announcements" text="News from your department and class reps shows here" />
       ) : (
         news.data.map((a, i) => (
           <FadeIn key={a.id} delay={Math.min(i, 6) * 40}>
             <Card style={{ gap: space.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                {a.isPinned && <IconBubble icon="bookmark" color={c.warning} size={24} />}
+                {a.isPinned && <IconBubble icon="bookmark" size={24} />}
                 <Text style={{ fontFamily: fonts.medium, fontSize: 12, color: c.muted }}>
                   {shortDate(a.createdAt)}
                   {a.authorName ? ` · ${a.authorName}` : ''}

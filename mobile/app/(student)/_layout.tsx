@@ -2,7 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { get } from '../../src/api';
 import { homeFor, useAuth } from '../../src/auth';
-import { tab, useTabStyle } from '../../src/tabs';
+import { tab, tabListeners, useTabStyle } from '../../src/tabs';
 
 export default function StudentTabs() {
   const screenOptions = useTabStyle();
@@ -20,7 +20,7 @@ export default function StudentTabs() {
   if (home !== '/(student)/home') return <Redirect href={home} />;
 
   return (
-    <Tabs screenOptions={screenOptions}>
+    <Tabs screenOptions={screenOptions} screenListeners={tabListeners}>
       <Tabs.Screen name="home" options={tab('Home', 'grid')} />
       <Tabs.Screen name="attendance" options={tab('Attendance', 'check-square')} />
       <Tabs.Screen name="routine" options={tab('Routine', 'calendar')} />

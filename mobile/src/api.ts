@@ -38,6 +38,9 @@ export function errorMessage(error: any, fallback = 'Something went wrong') {
   return error.response.data?.message ?? fallback;
 }
 
+/** For downloads that bypass axios (report files). */
+export const accessToken = () => SecureStore.getItemAsync(ACCESS);
+
 api.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync(ACCESS);
   if (token) config.headers.Authorization = `Bearer ${token}`;

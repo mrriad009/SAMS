@@ -111,6 +111,7 @@ export default function AccountScreen() {
           tint={user?.emailVerifiedAt ? c.success : c.warning}
           onPress={online ? () => router.push({ pathname: '/setup', params: { change: 'email' } }) : undefined}
         />
+        {isStudent && <ListRow icon="book-open" label="Courses" value="Add, drop, retake" onPress={() => router.push('/courses')} />}
         {isStudent && <ListRow icon="calendar" label="Leave requests" onPress={() => router.push('/leave')} />}
         <ListRow icon="globe" label="Open the website" value="samsbd.online" onPress={() => void Linking.openURL('https://samsbd.online')} />
         <ListRow icon="shield" label="Privacy policy" onPress={() => void Linking.openURL('https://samsbd.online/privacy')} />

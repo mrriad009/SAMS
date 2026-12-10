@@ -38,7 +38,7 @@ export default function StudentAttendance() {
       ) : summary.isError && !summary.data ? (
         <LoadError what="your courses" onRetry={() => void summary.refetch()} />
       ) : !summary.data?.courses.length ? (
-        <Empty icon="book-open" title="No courses yet" text="When you are enrolled in a course, its attendance shows up here." />
+        <Empty icon="book-open" title="No courses yet" text="When you are enrolled in a course, its attendance shows up here" />
       ) : (
         <CourseList courses={summary.data.courses} threshold={threshold} selected={course} onPress={(id) => setCourse(course === id ? null : id)} />
       )}
@@ -47,7 +47,7 @@ export default function StudentAttendance() {
         {picked ? `${picked.courseCode} history` : 'Recent classes'}
       </H2>
       {history.length === 0 ? (
-        <Empty icon="clock" text="No classes recorded yet." />
+        <Empty icon="clock" text="No classes recorded yet" />
       ) : (
         <Card style={{ paddingVertical: space.xs, paddingHorizontal: 0 }}>
           {history.map((r, i) => (

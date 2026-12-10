@@ -123,5 +123,5 @@ export function useAuth() {
 /** Where a signed-in user belongs: first-login setup, the student tabs or the staff tabs. */
 export function homeFor(user: User, emailSkipped: boolean) {
   if (user.mustChangePassword || (!user.emailVerifiedAt && !emailSkipped)) return '/setup' as const;
-  return user.role === 'student' ? ('/(student)/home' as const) : ('/(staff)/attendance' as const);
+  return user.role === 'student' ? ('/(student)/home' as const) : ('/(staff)/today' as const);
 }

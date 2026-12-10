@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { outlook } from '../src/attendance';
+import { outlook, outlookText } from '../src/attendance';
 
 test('classes needed to reach the threshold', () => {
   assert.deepEqual(outlook(18, 33, 75), { need: 27, canMiss: 0 }); // (18+27)/(33+27) = 0.75
@@ -15,4 +15,10 @@ test('classes that can still be missed', () => {
 test('edge cases', () => {
   assert.deepEqual(outlook(0, 0, 75), { need: 0, canMiss: 0 });
   assert.equal(outlook(1, 2, 100).need, Infinity);
+});
+
+test('outlook copy speaks to the student, or about them', () => {
+  assert.equal(outlookText(26, 33, 75), 'You can miss 1 more class and stay at 75%.');
+  assert.equal(outlookText(26, 33, 75, false), 'Can miss 1 more class and stay at 75%.');
+  assert.equal(outlookText(4, 6, 75, false), 'Needs the next 2 classes to reach 75%.');
 });

@@ -1,8 +1,8 @@
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useTheme } from '../src/theme';
-import { Backdrop, Badge, BrandMark, Button, Card, FadeIn, IconBubble, Muted, OfflineBanner, Ring, space, type IconName } from '../src/ui';
+import { Backdrop, Badge, BrandMark, Button, Card, FadeIn, Muted, OfflineBanner, Ring, space, type IconName } from '../src/ui';
 
 const FEATURES: Array<{ icon: IconName; title: string; text: string }> = [
   { icon: 'maximize', title: 'Check in with a scan', text: 'Scan the code your teacher shows and you are marked present.' },
@@ -25,9 +25,9 @@ export default function Welcome() {
         <FadeIn style={{ gap: space.md, marginTop: space.sm }}>
           <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 38, lineHeight: 42, letterSpacing: -1.4, color: c.text }}>
             Attendance,{'\n'}without the{'\n'}
-            <Text style={{ color: c.primary }}>paperwork.</Text>
+            <Text style={{ color: c.primary }}>paperwork</Text>
           </Text>
-          <Muted style={{ fontSize: 16, lineHeight: 24 }}>Your classes, attendance and leave in one place, for students and class reps.</Muted>
+          <Muted style={{ fontSize: 16, lineHeight: 24 }}>Your classes, attendance and leave in one place, for students and class reps</Muted>
         </FadeIn>
 
         {/* a quiet preview of the real home screen, not decoration for its own sake */}
@@ -42,14 +42,11 @@ export default function Welcome() {
           </Card>
         </FadeIn>
 
-        <View style={{ gap: space.lg }}>
+        <View>
           {FEATURES.map((f, i) => (
-            <FadeIn key={f.title} delay={140 + i * 50} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-              <IconBubble icon={f.icon} color={c.primary} size={40} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.text }}>{f.title}</Text>
-                <Muted>{f.text}</Muted>
-              </View>
+            <FadeIn key={f.title} delay={160 + i * 70} style={{ paddingVertical: space.md, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: c.border }}>
+              <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.text }}>{f.title}</Text>
+              <Muted>{f.text}</Muted>
             </FadeIn>
           ))}
         </View>

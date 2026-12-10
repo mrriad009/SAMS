@@ -55,8 +55,8 @@ export const fonts = {
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  display: 'InterTight_700Bold',
+  bold: 'Inter_600SemiBold',
+  display: 'InterTight_600SemiBold',
   displaySemi: 'InterTight_600SemiBold',
 };
 

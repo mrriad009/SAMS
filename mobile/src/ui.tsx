@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
-  Animated,
   Image,
   Pressable,
   RefreshControl,
@@ -16,7 +15,20 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import Reanimated, {
+  Easing,
+  Extrapolation,
+  FadeInDown,
+  interpolate,
+  LinearTransition,
+  ReduceMotion,
+  useAnimatedProps,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
@@ -39,31 +51,65 @@ AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => (reduceMotion =
 export const tap = () => void Haptics.selectionAsync().catch(() => undefined);
 export const success = () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
 
-/** Pressable that settles to 97% on press. A transform, so nothing around it moves. */
+/** Pressable that settles to 97% on press, on the UI thread. A transform, so nothing around it moves. */
 export function Pressy({ style, children, scaleTo = 0.97, ...props }: PressableProps & { style?: ViewStyle | ViewStyle[]; scaleTo?: number; children: ReactNode }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 0 }).start();
+  const scale = useSharedValue(1);
+  const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   // sizing belongs on the outer Pressable, or flex and % widths resolve against a shrink-wrapped box
   const { flex, flexGrow, flexShrink, flexBasis, width, alignSelf, margin, marginTop, marginBottom, marginHorizontal, ...inner } = (StyleSheet.flatten(style) ?? {}) as ViewStyle;
   const outer = { flex, flexGrow, flexShrink, flexBasis, width, alignSelf, margin, marginTop, marginBottom, marginHorizontal };
   return (
-    <Pressable {...props} style={outer} onPressIn={(e) => (to(scaleTo), props.onPressIn?.(e))} onPressOut={(e) => (to(1), props.onPressOut?.(e))}>
-      <Animated.View style={[inner, (flex != null || flexGrow != null || width != null) && { flexGrow: 1 }, { transform: [{ scale }] }]}>{children}</Animated.View>
+    <Pressable
+      {...props}
+      style={outer}
+      pressRetentionOffset={16}
+      onPressIn={(e) => ((scale.value = withTiming(scaleTo, { duration: 120, easing: ease })), props.onPressIn?.(e))}
+      onPressOut={(e) => ((scale.value = withTiming(1, { duration: 160, easing: ease })), props.onPressOut?.(e))}
+    >
+      <Reanimated.View style={[inner, (flex != null || flexGrow != null || width != null) && { flexGrow: 1 }, pressed]}>{children}</Reanimated.View>
     </Pressable>
   );
 }
 
-/** Quiet entrance: fade and an 8pt rise. Skipped when the phone asks for reduced motion. */
-export function FadeIn({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: ViewStyle }) {
-  const v = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+// Strong ease-out for anything entering; mobile UI motion stays under 300ms.
+export const ease = Easing.bezier(0.23, 1, 0.32, 1);
+export const easeInOut = Easing.bezier(0.77, 0, 0.175, 1);
+/** Fade and a short rise, staggered by position; the phone's reduce-motion setting turns it off. */
+export const enter = (i = 0, delayMs?: number) =>
+  FadeInDown.duration(280)
+    .delay(delayMs ?? Math.min(i, 6) * 30)
+    .easing(ease)
+    .withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] })
+    .reduceMotion(ReduceMotion.System);
+export const settle = LinearTransition.duration(220).easing(easeInOut).reduceMotion(ReduceMotion.System);
+
+/** Counts up to a number once, like the website's stat figures. */
+export function useCountUp(target: number, duration = 700) {
+  const [n, setN] = useState(reduceMotion ? target : 0);
+  const from = useRef(0);
   useEffect(() => {
-    if (reduceMotion) return;
-    Animated.timing(v, { toValue: 1, duration: 260, delay, useNativeDriver: true }).start();
-  }, [v, delay]);
+    if (reduceMotion) return setN(target);
+    const start = Date.now();
+    const a = from.current;
+    let raf = 0;
+    const step = () => {
+      const t = Math.min(1, (Date.now() - start) / duration);
+      const k = 1 - Math.pow(1 - t, 3);
+      setN(Math.round(a + (target - a) * k));
+      if (t < 1) raf = requestAnimationFrame(step);
+      else from.current = target;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return n;
+}
+
+export function FadeIn({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: ViewStyle }) {
   return (
-    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+    <Reanimated.View entering={enter(0, delay)} style={style}>
       {children}
-    </Animated.View>
+    </Reanimated.View>
   );
 }
 
@@ -125,11 +171,17 @@ export function BrandMark() {
 export function Backdrop({ children }: { children: ReactNode }) {
   const c = useTheme();
   return (
-    <LinearGradient colors={c.gradient} locations={[0, 0.35, 1]} style={{ flex: 1 }}>
-      {children}
-    </LinearGradient>
+    // one neutral surface: colour belongs to the content, not a wash behind it
+    <View style={{ flex: 1, backgroundColor: c.bg }}>{children}</View>
   );
 }
+
+// Fragments are opened up so each piece gets its own entrance and the list's spacing.
+const flatten = (nodes: ReactNode, prefix = ''): [string, ReactNode][] =>
+  Children.toArray(nodes).flatMap((n, i): [string, ReactNode][] => {
+    const key = prefix + (isValidElement(n) && n.key != null ? n.key : i);
+    return isValidElement(n) && n.type === Fragment ? flatten((n as ReactElement<{ children?: ReactNode }>).props.children, key) : [[key, n]];
+  });
 
 export function Screen({
   title,
@@ -156,35 +208,74 @@ export function Screen({
   const c = useTheme();
   const [footerHeight, setFooterHeight] = useState(0);
   const online = useOnline();
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.value = e.contentOffset.y;
+  });
+  // the large title drifts up and fades as it scrolls away; the compact bar takes over
+  const titleStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(y.value, [0, 56], [1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: interpolate(y.value, [-80, 0, 80], [12, 0, -14], Extrapolation.CLAMP) }],
+  }));
+  const barStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [24, 64], [0, 1], Extrapolation.CLAMP) }));
+  const barTitleStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(y.value, [44, 72], [0, 1], Extrapolation.CLAMP),
+    transform: [{ translateY: interpolate(y.value, [44, 72], [6, 0], Extrapolation.CLAMP) }],
+  }));
+  const top = online ? insets.top : 0;
+  const head = header ?? (title ? (
+    <Reanimated.View style={[s.header, titleStyle]}>
+      <View style={{ flex: 1 }}>
+        {!!eyebrow && <Text style={[s.eyebrow, { color: c.primary }]}>{eyebrow}</Text>}
+        <Text accessibilityRole="header" style={[s.title, { color: c.text }]} numberOfLines={2}>
+          {title}
+        </Text>
+      </View>
+      {right}
+    </Reanimated.View>
+  ) : null);
   return (
     <Backdrop>
       <OfflineBanner top={insets.top} />
-      <ScrollView
-        contentContainerStyle={{ paddingTop: (online ? insets.top : 0) + space.lg, paddingBottom: space.xxxl + footerHeight, paddingHorizontal: space.xl, gap: space.lg }}
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.primary} colors={[c.primary]} /> : undefined}
+      <Reanimated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingTop: top + space.lg, paddingBottom: space.xxxl + footerHeight, paddingHorizontal: space.xl, gap: space.lg }}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.primary} colors={[c.primary]} progressViewOffset={top} /> : undefined}
       >
-        {header ?? (title ? (
-          <View style={s.header}>
-            <View style={{ flex: 1 }}>
-              {!!eyebrow && <Text style={[s.eyebrow, { color: c.muted }]}>{eyebrow}</Text>}
-              <Text accessibilityRole="header" style={[s.title, { color: c.text }]} numberOfLines={2}>
+        {head && <Reanimated.View entering={enter(0)}>{head}</Reanimated.View>}
+        {flatten(children).map(([key, child], i) =>
+          // FadeIn children already animate themselves
+          isValidElement(child) && child.type === FadeIn ? (
+            child
+          ) : (
+            <Reanimated.View key={key} entering={enter(i + 1)} layout={settle}>
+              {child}
+            </Reanimated.View>
+          )
+        )}
+      </Reanimated.ScrollView>
+      {online && (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+          {/* keeps scrolled content from running under the clock and battery icons */}
+          <View style={{ height: insets.top, backgroundColor: c.bg }} />
+          {!!title && (
+            <Reanimated.View style={[s.bar, { backgroundColor: c.bg, borderBottomColor: c.border }, barStyle]}>
+              <Reanimated.Text numberOfLines={1} style={[{ fontFamily: fonts.displaySemi, fontSize: 17, letterSpacing: -0.2, color: c.text }, barTitleStyle]}>
                 {title}
-              </Text>
-            </View>
-            {right}
-          </View>
-        ) : null)}
-        {children}
-      </ScrollView>
-      {/* keeps scrolled content from running under the clock and battery icons */}
-      {online && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: c.gradient[0] }} />}
+              </Reanimated.Text>
+            </Reanimated.View>
+          )}
+        </View>
+      )}
       {footer && (
-        <View
+        <Reanimated.View
+          entering={enter(3)}
           onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
           style={[s.footer, { backgroundColor: c.surface, borderTopColor: c.border }]}
         >
           {footer}
-        </View>
+        </Reanimated.View>
       )}
     </Backdrop>
   );
@@ -205,7 +296,7 @@ export function OfflineBanner({ top = 0 }: { top?: number }) {
 
 export function Card({ children, style, onPress, label }: { children: ReactNode; style?: ViewStyle; onPress?: () => void; label?: string }) {
   const c = useTheme();
-  const box: ViewStyle[] = [s.card, { backgroundColor: c.surface, borderColor: c.border, shadowColor: c.dark ? '#000' : '#2F6BFF' }, style ?? {}];
+  const box: ViewStyle[] = [s.card, { backgroundColor: c.surface, borderColor: c.border, shadowColor: c.dark ? '#000' : '#0B1020' }, style ?? {}];
   return onPress ? (
     <Pressy onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={box} scaleTo={0.98}>
       {children}
@@ -323,28 +414,36 @@ export function Badge({ label, color, style, icon }: { label: string; color: str
 }
 
 /** Tinted circle behind an icon, for list rows and empty states. */
-export function IconBubble({ icon, color, size = 40 }: { icon: IconName; color: string; size?: number }) {
+/** Icons take the text color; meaning lives in the label and status dots, not in tinted bubbles. */
+export function IconBubble({ icon, size = 40 }: { icon: IconName; size?: number }) {
+  const c = useTheme();
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color + '1A', alignItems: 'center', justifyContent: 'center' }}>
-      <Feather name={icon} size={size * 0.45} color={color} accessibilityElementsHidden importantForAccessibility="no" />
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.track, alignItems: 'center', justifyContent: 'center' }}>
+      <Feather name={icon} size={Math.round(size * 0.45)} color={c.text} accessibilityElementsHidden importantForAccessibility="no" />
     </View>
   );
 }
+
+const ArcCircle = Reanimated.createAnimatedComponent(Circle);
 
 export function Ring({ value, color, size = 156, label }: { value: number; color: string; size?: number; label?: string }) {
   const c = useTheme();
   const stroke = 12;
   const r = (size - stroke) / 2;
   const len = 2 * Math.PI * r;
+  const shown = useCountUp(value, 800);
+  const p = useSharedValue(reduceMotion ? value : 0);
+  useEffect(() => {
+    p.value = reduceMotion ? value : withTiming(Math.min(Math.max(value, 0), 100), { duration: 800, easing: ease });
+  }, [p, value]);
+  const arc = useAnimatedProps(() => ({ strokeDashoffset: len * (1 - p.value / 100) }));
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={`${value} percent ${label ?? ''}`}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.track} strokeWidth={stroke} fill="none" />
-        {value > 0 && (
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${(len * Math.min(value, 100)) / 100} ${len}`} />
-        )}
+        {value > 0 && <ArcCircle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${len} ${len}`} animatedProps={arc} />}
       </Svg>
-      <Text style={{ fontFamily: fonts.display, fontSize: size * 0.24, letterSpacing: -1, color: c.text, fontVariant: ['tabular-nums'] }}>{value}%</Text>
+      <Text style={{ fontFamily: fonts.display, fontSize: size * 0.24, letterSpacing: -1, color: c.text, fontVariant: ['tabular-nums'] }}>{shown}%</Text>
       {!!label && <Text style={{ fontFamily: fonts.medium, fontSize: 12, color: c.muted, marginTop: -2 }}>{label}</Text>}
     </View>
   );
@@ -352,9 +451,15 @@ export function Ring({ value, color, size = 156, label }: { value: number; color
 
 export function Bar({ value, color }: { value: number; color: string }) {
   const c = useTheme();
+  const w = useSharedValue(reduceMotion ? value : 0);
+  useEffect(() => {
+    const v = Math.max(0, Math.min(value, 100));
+    w.value = reduceMotion ? v : withTiming(v, { duration: 600, easing: ease });
+  }, [w, value]);
+  const fill = useAnimatedStyle(() => ({ width: `${w.value}%` }));
   return (
     <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.max(0, Math.min(value, 100))}%`, height: '100%', backgroundColor: color, borderRadius: 3 }} />
+      <Reanimated.View style={[{ height: '100%', backgroundColor: color, borderRadius: 3 }, fill]} />
     </View>
   );
 }
@@ -363,7 +468,7 @@ export function Empty({ icon, title, text }: { icon: IconName; title?: string; t
   const c = useTheme();
   return (
     <Card style={{ alignItems: 'center', paddingVertical: space.xxxl, gap: space.md }}>
-      <IconBubble icon={icon} color={c.primary} size={48} />
+      <IconBubble icon={icon} size={48} />
       {!!title && <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.text }}>{title}</Text>}
       <Muted style={{ textAlign: 'center', maxWidth: 280 }}>{text}</Muted>
     </Card>
@@ -376,7 +481,7 @@ export function LoadError({ onRetry, what = 'this' }: { onRetry: () => void; wha
   const online = useOnline();
   return (
     <Card style={{ alignItems: 'center', paddingVertical: space.xxl, gap: space.md }}>
-      <IconBubble icon={online ? 'alert-circle' : 'wifi-off'} color={online ? c.danger : c.muted} size={48} />
+      <IconBubble icon={online ? 'alert-circle' : 'wifi-off'} size={48} />
       <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: c.text }}>{online ? `Could not load ${what}` : 'You are offline'}</Text>
       <Muted style={{ textAlign: 'center', maxWidth: 280 }}>{online ? 'Something went wrong on our side. Try again in a moment.' : 'Connect to the internet to load it for the first time.'}</Muted>
       {online && <Button label="Try again" variant="outline" icon="refresh-cw" onPress={onRetry} />}
@@ -387,19 +492,12 @@ export function LoadError({ onRetry, what = 'this' }: { onRetry: () => void; wha
 /** Content-shaped placeholder while the first load is in flight. */
 export function Skeleton({ height = 18, width = '100%', radius: r = 8, style }: { height?: number; width?: number | `${number}%`; radius?: number; style?: ViewStyle }) {
   const c = useTheme();
-  const pulse = useRef(new Animated.Value(0.55)).current;
+  const pulse = useSharedValue(reduceMotion ? 0.8 : 0.55);
   useEffect(() => {
-    if (reduceMotion) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.55, duration: 700, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
+    if (!reduceMotion) pulse.value = withRepeat(withTiming(1, { duration: 700, easing: easeInOut }), -1, true);
   }, [pulse]);
-  return <Animated.View style={[{ height, width, borderRadius: r, backgroundColor: c.track, opacity: pulse }, style]} />;
+  const fade = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  return <Reanimated.View style={[{ height, width, borderRadius: r, backgroundColor: c.track }, fade, style]} />;
 }
 
 export function SkeletonCard({ lines = 3 }: { lines?: number }) {
@@ -451,8 +549,8 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
   const rows = (Array.isArray(children) ? children : [children]).filter(Boolean);
   return (
     <View style={{ gap: space.sm }}>
-      {!!title && <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: c.muted, marginLeft: space.xs, textTransform: 'uppercase', letterSpacing: 0.6 }}>{title}</Text>}
-      <View style={[s.card, { padding: 0, backgroundColor: c.surface, borderColor: c.border, shadowColor: c.dark ? '#000' : '#2F6BFF', overflow: 'hidden' }]}>
+      {!!title && <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: c.muted, marginLeft: space.xs }}>{title}</Text>}
+      <View style={[s.card, { padding: 0, backgroundColor: c.surface, borderColor: c.border, shadowColor: c.dark ? '#000' : '#0B1020', overflow: 'hidden' }]}>
         {rows.map((row, i) => (
           <View key={i} style={i ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.divider } : undefined}>
             {row}
@@ -465,10 +563,9 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
 
 export function ListRow({ icon, label, value, onPress, tint, destructive }: { icon: IconName; label: string; value?: string | null; onPress?: () => void; tint?: string; destructive?: boolean }) {
   const c = useTheme();
-  const color = destructive ? c.danger : tint ?? c.primary;
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 56 }}>
-      <IconBubble icon={icon} color={color} size={32} />
+      <IconBubble icon={icon} size={32} />
       <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, color: destructive ? c.danger : c.text }}>{label}</Text>
       {!!value && (
         <Text numberOfLines={2} style={{ maxWidth: '55%', textAlign: 'right', fontFamily: fonts.regular, fontSize: 14, color: c.muted }}>
@@ -489,9 +586,29 @@ export function ListRow({ icon, label, value, onPress, tint, destructive }: { ic
   );
 }
 
+/** Round icon button for screen headers; `dot` marks something unread. */
+export function HeaderButton({ icon, label, onPress, dot, solid }: { icon: IconName; label: string; onPress: () => void; dot?: boolean; solid?: boolean }) {
+  const c = useTheme();
+  // fixed box: in a header row aligned to the title's baseline the button would otherwise stretch into an oval
+  return (
+    <View style={{ width: 44, height: 44 }}>
+      <Pressy
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ flex: 1, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: solid ? c.ink : c.surface, borderWidth: solid ? 0 : 1, borderColor: c.border }}
+    >
+      <Feather name={icon} size={19} color={solid ? c.onInk : c.text} />
+      {dot && <View style={{ position: 'absolute', top: 10, right: 11, width: 9, height: 9, borderRadius: 5, backgroundColor: c.danger, borderWidth: 2, borderColor: c.surface }} />}
+      </Pressy>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, marginBottom: space.xs },
-  eyebrow: { fontFamily: fonts.medium, fontSize: 14, marginBottom: 2 },
+  eyebrow: { fontFamily: fonts.medium, fontSize: 13, marginBottom: 4 },
+  bar: { height: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 64 },
   title: { fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8, lineHeight: 36 },
   banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingBottom: 6 },
   bannerText: { fontFamily: fonts.medium, fontSize: 12 },

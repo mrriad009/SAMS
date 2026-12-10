@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import Reanimated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage, get } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { classNow, todayKey } from '../../src/dates';
 import { enqueueAttendance, listPending, submitAttendance, useOnline, usePending } from '../../src/offline';
-import { fonts, statusColor, useTheme } from '../../src/theme';
-import { Avatar, Badge, Button, Card, Chip, Empty, Field, H2, Muted, Pressy, Screen, SkeletonCard, space, success, tap } from '../../src/ui';
+import { fonts, statusColor, useTheme, type Palette } from '../../src/theme';
+import { Badge, Button, Card, Chip, Empty, Field, H2, Muted, Pressy, Screen, SkeletonCard, space, success, tap, ease } from '../../src/ui';
 import { useRouter } from 'expo-router';
 
 type Status = 'absent' | 'present' | 'late' | 'excused';
@@ -41,6 +42,7 @@ export default function TakeAttendance() {
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
   const router = useRouter();
+  const params = useLocalSearchParams<{ courseId?: string }>();
   const term = config.data?.termLabel ?? 'Semester';
 
   useEffect(() => {
@@ -65,13 +67,18 @@ export default function TakeAttendance() {
     queryFn: get<{ courseId: string; semester: number; section: string | null; dayOfWeek: number; startTime: string; endTime: string }[]>('/admin/routine', { semester, department: p?.department }),
     enabled: semester != null,
   });
+  // opened from Today with a class picked
   useEffect(() => {
-    if (course || !courses.data || !routine.data) return;
+    const match = params.courseId && courses.data?.find((k) => k.id === params.courseId);
+    if (match) setCourse(match);
+  }, [params.courseId, courses.data]);
+  useEffect(() => {
+    if (course || params.courseId || !courses.data || !routine.data) return;
     // CRs often take the register right after class, so a class that ended in the last 30 minutes still counts
     const slot = classNow(routine.data.filter((s) => s.semester === semester && (!s.section || s.section === section)), new Date(), 15, 30);
     const match = slot && courses.data.find((k) => k.id === slot.courseId);
     if (match) setCourse(match);
-  }, [course, courses.data, routine.data, semester, section]);
+  }, [course, params.courseId, courses.data, routine.data, semester, section]);
 
   const sessions = useQuery({
     queryKey: ['sessions', course?.id, date],
@@ -144,26 +151,8 @@ export default function TakeAttendance() {
 
   return (
     <Screen
-      header={
-        <View style={{ gap: space.lg }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <Pressy accessibilityRole="button" accessibilityLabel="Open account" onPress={() => router.push('/(staff)/account')}>
-              <Avatar name={user?.name} url={user?.avatarUrl} size={48} />
-            </Pressy>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: c.muted }}>{p?.staffType === 'cr' ? 'Class representative' : user?.role === 'admin' ? 'Admin' : 'Teacher'}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.5, color: c.text }}>{user?.name}</Text>
-            </View>
-          </View>
-          <View style={{ gap: space.xs }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.8, color: c.text }}>Take attendance</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
-              <Muted>{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</Muted>
-              {lockedSemester != null && <Badge label={`${term} ${lockedSemester} · Section ${lockedSection}`} color={c.primary} icon="users" />}
-            </View>
-          </View>
-        </View>
-      }
+      title="Take attendance"
+      eyebrow={new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
       refreshing={sheet.isRefetching || courses.isRefetching}
       onRefresh={() => Promise.all([courses.refetch(), sessions.refetch(), sheet.refetch(), enrolled.refetch()])}
       footer={
@@ -185,7 +174,9 @@ export default function TakeAttendance() {
         ) : undefined
       }
     >
-      {lockedSemester != null ? null : (
+      {lockedSemester != null ? (
+        <Badge label={`${term} ${lockedSemester} · Section ${lockedSection}`} color={c.primary} icon="users" />
+      ) : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {Array.from({ length: termCount }, (_, i) => i + 1).map((n) => (
@@ -214,7 +205,7 @@ export default function TakeAttendance() {
       )}
 
       {!course ? (
-        <Empty icon="users" text="Pick a course to see the class list." />
+        <Empty icon="users" text="Pick a course to see the class list" />
       ) : roster.length === 0 ? (
         sheet.isLoading || enrolled.isLoading ? <SkeletonCard lines={3} /> : <Empty icon="users" text={`No students from section ${section} are enrolled in ${course.courseCode}.`} />
       ) : (
@@ -236,6 +227,7 @@ export default function TakeAttendance() {
             </View>
             {waiting && <Muted style={{ color: c.warning, fontSize: 13 }}>Saved on this phone · waiting to sync</Muted>}
             <Muted style={{ fontSize: 12 }}>Tap a student to change: absent → present → late → excused.</Muted>
+            <Button label="Show check-in QR" icon="grid" variant="outline" disabled={!online} onPress={() => router.push({ pathname: '/session-qr', params: { courseId: course.id, courseCode: course.courseCode } })} />
           </Card>
 
           {roster.length > 12 && (
@@ -244,43 +236,45 @@ export default function TakeAttendance() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
             {roster.filter((r) => !query.trim() || r.name.toLowerCase().includes(query.trim().toLowerCase()) || r.studentId.endsWith(query.trim())).map((r) => {
               const st = statusOf(r);
-              return (
-                <Pressy
-                  key={r.studentDbId}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${r.name}, ${r.studentId}, ${st}`}
-                  accessibilityHint="Double tap to change the status"
-                  onPress={() => cycle(r)}
-                  scaleTo={0.96}
-                  style={{
-                    width: '48%',
-                    flexGrow: 1,
-                    borderRadius: 18,
-                    borderWidth: 1.5,
-                    borderColor: st === 'absent' ? c.border : statusColor(st, c),
-                    backgroundColor: st === 'absent' ? c.surface : statusColor(st, c) + '12',
-                    padding: space.lg,
-                    gap: space.xs,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontFamily: 'Inter_700Bold', fontSize: 20, color: c.text, fontVariant: ['tabular-nums'] }}>{r.studentId.slice(-4)}</Text>
-                    {r.attendance?.markSource === 'qr' && !local[r.studentDbId] && <Text style={{ fontFamily: fonts.semibold, fontSize: 11, color: c.muted }}>QR</Text>}
-                  </View>
-                  <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, color: c.muted }}>
-                    {r.name}
-                  </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusColor(st, c) }} />
-                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: c.text, textTransform: 'capitalize' }}>{st}</Text>
-                  </View>
-                </Pressy>
-              );
+              return <StudentTile key={r.studentDbId} row={r} status={st} qr={r.attendance?.markSource === 'qr' && !local[r.studentDbId]} onPress={() => cycle(r)} c={c} />;
             })}
           </View>
 
         </>
       )}
     </Screen>
+  );
+}
+
+/** One student in the register. The colour eases to the new status and the tile gives a small pop, so a tap reads as done. */
+function StudentTile({ row, status, qr, onPress, c }: { row: SheetRow; status: Status; qr: boolean; onPress: () => void; c: Palette }) {
+  const tint = statusColor(status, c);
+  const pop = useSharedValue(1);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) return void (first.current = false);
+    pop.value = withSequence(withTiming(1.03, { duration: 70, easing: ease }), withTiming(1, { duration: 140, easing: ease }));
+  }, [status, pop]);
+  const look = useAnimatedStyle(() => ({
+    transform: [{ scale: pop.value }],
+    borderColor: withTiming(status === 'absent' ? c.border : tint, { duration: 180 }),
+    backgroundColor: withTiming(status === 'absent' ? c.surface : tint + '14', { duration: 180 }),
+  }));
+  return (
+    <Pressy accessibilityRole="button" accessibilityLabel={`${row.name}, ${row.studentId}, ${status}`} accessibilityHint="Double tap to change the status" onPress={onPress} scaleTo={0.96} style={{ width: '48%', flexGrow: 1 }}>
+      <Reanimated.View style={[{ borderRadius: 18, borderWidth: 1.5, padding: space.lg, gap: space.xs }, look]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: c.text, fontVariant: ['tabular-nums'] }}>{row.studentId.slice(-4)}</Text>
+          {qr && <Text style={{ fontFamily: fonts.semibold, fontSize: 11, color: c.muted }}>QR</Text>}
+        </View>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, color: c.muted }}>
+          {row.name}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tint }} />
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: c.text, textTransform: 'capitalize' }}>{status}</Text>
+        </View>
+      </Reanimated.View>
+    </Pressy>
   );
 }

@@ -50,20 +50,14 @@ export async function enqueueAttendance(item: Omit<PendingAttendance, 'localId' 
   await writePending(rows);
 }
 
+/** Starts today's class for a course, with the same defaults the web app uses. */
+export async function startSession(courseId: string, date: string) {
+  const { data } = await api.post('/admin/sessions', { courseId, date, startTime: '09:00:00', endTime: '10:30:00', topic: 'Class', roomNumber: '—' });
+  return data.data.id as string;
+}
+
 export async function submitAttendance(item: Pick<PendingAttendance, 'sessionId' | 'courseId' | 'date' | 'records'>) {
-  let sessionId = item.sessionId;
-  if (!sessionId) {
-    // same defaults the web app uses when a class is started from the attendance screen
-    const { data } = await api.post('/admin/sessions', {
-      courseId: item.courseId,
-      date: item.date,
-      startTime: '09:00:00',
-      endTime: '10:30:00',
-      topic: 'Class',
-      roomNumber: '—',
-    });
-    sessionId = data.data.id as string;
-  }
+  const sessionId = item.sessionId ?? (await startSession(item.courseId, item.date));
   await api.post(`/admin/sessions/${sessionId}/attendance`, { records: item.records });
   return sessionId;
 }

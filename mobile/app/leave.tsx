@@ -93,7 +93,7 @@ export default function LeaveScreen() {
 
       <H2>Your requests</H2>
       {!leaves.data?.length ? (
-        <Empty icon="inbox" text="No leave requests yet." />
+        <Empty icon="inbox" text="No leave requests yet" />
       ) : (
         leaves.data.map((l) => (
           <Card key={l.id} style={{ gap: 6 }}>
